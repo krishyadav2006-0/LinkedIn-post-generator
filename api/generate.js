@@ -24,23 +24,31 @@ export default async function handler(req, res) {
     styleNote +
     'Topic: ' + topic;
 
-  try {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + apiKey;
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-    });
+  // Try newer free models in order, so if one is unavailable the next one is used.
+  const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
+  let lastError = null;
 
-    const data = await response.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  for (const model of models) {
+    try {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
 
-    if (!text) {
-      return res.status(502).json({ error: 'AI did not return a post', details: data });
+      const data = await response.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+      if (text) {
+        return res.status(200).json({ post: text.trim(), model: model });
+      }
+
+      lastError = { model: model, status: response.status, message: data?.error?.message || 'No text returned' };
+    } catch (err) {
+      lastError = { model: model, message: String(err) };
     }
-
-    return res.status(200).json({ post: text.trim() });
-  } catch (err) {
-    return res.status(500).json({ error: 'Something went wrong' });
   }
+
+  return res.status(502).json({ error: 'AI did not return a post', details: lastError });
 }
