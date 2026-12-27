@@ -12,8 +12,9 @@ AI tool that writes LinkedIn posts in your own voice.
 - `api/generate.js` writes the post using the Gemini API.
 - `api/create-order.js` and `api/verify.js` handle Razorpay payments.
 - `api/waitlist.js` collects emails when payments are not switched on.
+- `api/envcheck.js` shows which settings exist, names only, for fixing setup problems.
 
-## Setup (Vercel environment variables)
+## Setup (Vercel environment variables, added inside the project)
 - `GEMINI_API_KEY`
 - `RAZORPAY_KEY_ID`
 - `RAZORPAY_KEY_SECRET`
