@@ -19,4 +19,6 @@ AI tool that writes LinkedIn posts in your own voice.
 - `RAZORPAY_KEY_ID`
 - `RAZORPAY_KEY_SECRET`
 
+Use Razorpay test keys while testing, and live keys only when ready for real payments.
+
 Built by Krish Yadav.
