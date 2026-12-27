@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PostVoice - LinkedIn posts in your own voice</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
     :root {
       --bg: #07080f;
@@ -25,7 +26,6 @@
       min-height: 100vh;
       overflow-x: hidden;
     }
-    /* glowing blobs in the background */
     .blob { position: fixed; border-radius: 50%; filter: blur(90px); opacity: 0.45; z-index: 0; pointer-events: none; animation: float 14s ease-in-out infinite; }
     .blob.one { width: 420px; height: 420px; background: var(--a); top: -120px; left: -100px; }
     .blob.two { width: 380px; height: 380px; background: var(--b); bottom: -120px; right: -80px; animation-delay: -5s; }
@@ -49,7 +49,6 @@
 
     .glass { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px; backdrop-filter: blur(14px); margin-top: 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
 
-    /* before and after */
     .compare h2 { font-size: 1rem; color: var(--muted); font-weight: 600; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.08em; }
     .row { display: flex; gap: 12px; flex-wrap: wrap; }
     .box { flex: 1 1 250px; border-radius: 14px; padding: 16px; font-size: 0.93rem; white-space: pre-wrap; }
@@ -65,7 +64,6 @@
     }
     textarea:focus, select:focus, input:focus { border-color: var(--a); box-shadow: 0 0 0 3px rgba(124,92,255,0.25); }
     textarea { min-height: 100px; resize: vertical; }
-    select option { background: #12131f; color: var(--text); }
 
     .tones { display: flex; gap: 8px; flex-wrap: wrap; }
     .tone { padding: 9px 16px; border-radius: 99px; border: 1px solid var(--line); background: rgba(0,0,0,0.3); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 0.92rem; }
@@ -83,7 +81,6 @@
     button.ghost:hover { border-color: var(--b); color: var(--b); }
     .small { font-size: 0.85rem; color: var(--muted); margin-top: 12px; text-align: center; }
 
-    /* live linkedin style preview */
     #result { display: none; margin-top: 24px; }
     .feed { background: #fff; color: #1b1f2a; border-radius: 14px; padding: 16px; box-shadow: 0 10px 34px rgba(0,0,0,0.45); }
     .feed .who { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
@@ -95,7 +92,6 @@
     .actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .actions button { flex: 1 1 160px; }
 
-    /* upgrade */
     #upgrade { display: none; }
     #upgrade h2 { font-size: 1.4rem; text-align: center; letter-spacing: -0.02em; }
     #upgrade .sub { text-align: center; color: var(--muted); margin: 6px 0 18px; }
@@ -107,9 +103,9 @@
     .plan .note { font-size: 0.85rem; color: var(--muted); }
     .plan .badge { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, var(--c), var(--a)); color: #fff; font-size: 0.72rem; font-weight: 800; padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
     #upgrade ul { margin: 18px 0 0 20px; color: #c9cdf0; font-size: 0.95rem; }
+    #waitBox { display: none; margin-top: 8px; }
     #waitlistDone { display: none; text-align: center; margin-top: 16px; font-weight: 700; color: var(--b); }
 
-    /* sign in popup */
     #modal { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; padding: 20px; }
     #modal .sheet { background: #12131f; border: 1px solid var(--line); border-radius: 20px; padding: 26px; max-width: 380px; width: 100%; text-align: center; }
     #modal h3 { margin-bottom: 8px; }
@@ -132,7 +128,7 @@
     <section class="hero">
       <h1>Your ideas.<br><span class="grad">Your voice.</span><br>Ready for LinkedIn.</h1>
       <p>Type a thought. Get a post that sounds like you wrote it on your best day.</p>
-      <span class="pill"><b id="pillLeft">3</b> free posts, no card needed</span>
+      <span class="pill" id="pill"><b id="pillLeft">3</b> free posts, no card needed</span>
     </section>
 
     <div class="glass compare">
@@ -164,7 +160,7 @@ What almost made you quit something that later worked out?</div>
       <textarea id="sample" placeholder="This helps the tool copy your writing style"></textarea>
 
       <button class="main" id="generate">Write my post</button>
-      <p class="small">Free plan: <span id="left">3</span> posts left</p>
+      <p class="small" id="leftLine">Free plan: <span id="left">3</span> posts left</p>
 
       <div id="result">
         <label>Your post, as it will look on LinkedIn</label>
@@ -192,13 +188,13 @@ What almost made you quit something that later worked out?</div>
         <div class="plan selected" data-plan="monthly">
           <div class="name">Monthly</div>
           <div class="price">&#8377;199</div>
-          <div class="note">per month, cancel anytime</div>
+          <div class="note">for 31 days of unlimited posts</div>
         </div>
         <div class="plan" data-plan="yearly">
           <span class="badge">SAVE 37%</span>
           <div class="name">Yearly</div>
           <div class="price">&#8377;1,499</div>
-          <div class="note">per year, about &#8377;125 a month</div>
+          <div class="note">for a full year, about &#8377;125 a month</div>
         </div>
       </div>
 
@@ -208,10 +204,15 @@ What almost made you quit something that later worked out?</div>
         <li>All tones, new ones added often</li>
       </ul>
 
-      <label for="waitEmail">Paid plans open soon. Leave your email and we will tell you first.</label>
-      <input id="waitEmail" type="email" placeholder="you@example.com">
-      <button class="main" id="waitBtn">Notify me</button>
-      <p id="waitlistDone">Thank you! We will email you the moment paid plans open.</p>
+      <button class="main" id="payBtn">Pay and go unlimited</button>
+      <p class="small">Secure payment by Razorpay. UPI, cards and netbanking.</p>
+
+      <div id="waitBox">
+        <label for="waitEmail">Payments open very soon. Leave your email and we will tell you first.</label>
+        <input id="waitEmail" type="email" placeholder="you@example.com">
+        <button class="main" id="waitBtn">Notify me</button>
+        <p id="waitlistDone">Thank you! We will email you the moment payments open.</p>
+      </div>
     </div>
 
     <footer>Built by Krish Yadav</footer>
@@ -226,22 +227,30 @@ What almost made you quit something that later worked out?</div>
   </div>
 
   <script>
-    // Posts left are saved in the browser so a refresh does not reset them.
     let postsLeft = parseInt(localStorage.getItem('postsLeft') || '3', 10);
     let selectedTone = 'friendly';
     let selectedPlan = 'monthly';
 
+    function isPro() {
+      return parseInt(localStorage.getItem('proUntil') || '0', 10) > Date.now();
+    }
+
     function renderLeft() {
       document.getElementById('left').textContent = postsLeft;
-      document.getElementById('pillLeft').textContent = postsLeft;
+      if (isPro()) {
+        document.getElementById('pill').innerHTML = '<b>Pro</b> unlimited posts';
+        document.getElementById('leftLine').textContent = 'Pro plan: unlimited posts';
+        document.getElementById('upgrade').style.display = 'none';
+      } else {
+        document.getElementById('pill').innerHTML = '<b id="pillLeft">' + postsLeft + '</b> free posts, no card needed';
+      }
     }
     function showUpgrade() {
       document.getElementById('upgrade').style.display = 'block';
     }
     renderLeft();
-    if (postsLeft <= 0) { showUpgrade(); }
+    if (!isPro() && postsLeft <= 0) { showUpgrade(); }
 
-    // Tone chips
     document.querySelectorAll('.tone').forEach(function (chip) {
       chip.addEventListener('click', function () {
         document.querySelectorAll('.tone').forEach(function (c) { c.classList.remove('on'); });
@@ -256,7 +265,7 @@ What almost made you quit something that later worked out?</div>
       const topic = document.getElementById('topic').value.trim();
       const sample = document.getElementById('sample').value.trim();
 
-      if (postsLeft <= 0) { showUpgrade(); document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' }); return; }
+      if (!isPro() && postsLeft <= 0) { showUpgrade(); document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' }); return; }
       if (!topic) { alert('Please type a topic first.'); return; }
 
       generateBtn.disabled = true;
@@ -273,13 +282,15 @@ What almost made you quit something that later worked out?</div>
         if (!response.ok || !data.post) {
           alert('Could not write the post. Please try again in a minute.');
         } else {
-          postsLeft -= 1;
-          localStorage.setItem('postsLeft', String(postsLeft));
+          if (!isPro()) {
+            postsLeft -= 1;
+            localStorage.setItem('postsLeft', String(postsLeft));
+          }
           renderLeft();
           document.getElementById('output').textContent = data.post;
           document.getElementById('result').style.display = 'block';
           document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          if (postsLeft <= 0) { showUpgrade(); }
+          if (!isPro() && postsLeft <= 0) { showUpgrade(); }
         }
       } catch (err) {
         alert('Network problem. Please check your internet and try again.');
@@ -302,7 +313,6 @@ What almost made you quit something that later worked out?</div>
       });
     });
 
-    // Plan selection
     document.querySelectorAll('.plan').forEach(function (el) {
       el.addEventListener('click', function () {
         document.querySelectorAll('.plan').forEach(function (p) { p.classList.remove('selected'); });
@@ -311,7 +321,65 @@ What almost made you quit something that later worked out?</div>
       });
     });
 
-    // Waitlist
+    // Payment with Razorpay Checkout
+    const payBtn = document.getElementById('payBtn');
+    payBtn.addEventListener('click', async function () {
+      payBtn.disabled = true;
+      payBtn.textContent = 'Opening payment...';
+
+      try {
+        const r = await fetch('/api/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan: selectedPlan })
+        });
+        const d = await r.json();
+
+        if (!r.ok) {
+          // Payments are not switched on yet, so fall back to the email list.
+          document.getElementById('waitBox').style.display = 'block';
+          payBtn.style.display = 'none';
+          return;
+        }
+
+        const options = {
+          key: d.keyId,
+          amount: d.amount,
+          currency: d.currency,
+          name: 'PostVoice',
+          description: d.label,
+          order_id: d.orderId,
+          theme: { color: '#7c5cff' },
+          handler: async function (resp) {
+            try {
+              const v = await fetch('/api/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(resp)
+              });
+              const vd = await v.json();
+              if (v.ok && vd.ok) {
+                localStorage.setItem('proUntil', String(Date.now() + vd.days * 86400000));
+                renderLeft();
+                alert('Payment done! You now have unlimited posts.');
+              } else {
+                alert('We could not confirm your payment. If money was cut, please contact us with your payment ID: ' + resp.razorpay_payment_id);
+              }
+            } catch (e) {
+              alert('Network problem while confirming. Your payment ID is ' + resp.razorpay_payment_id + '. Please keep it safe.');
+            }
+          }
+        };
+        new Razorpay(options).open();
+      } catch (err) {
+        alert('Network problem. Please try again.');
+      } finally {
+        payBtn.disabled = false;
+        payBtn.textContent = 'Pay and go unlimited';
+      }
+    });
+
+    // Email list, used only when payments are not switched on
     document.getElementById('waitBtn').addEventListener('click', async function () {
       const email = document.getElementById('waitEmail').value.trim();
       const btn = this;
@@ -337,7 +405,6 @@ What almost made you quit something that later worked out?</div>
       }
     });
 
-    // Sign in popup (real login comes later)
     document.getElementById('signinBtn').addEventListener('click', function () {
       document.getElementById('modal').style.display = 'flex';
     });
