@@ -31,6 +31,20 @@
     .example .after { background: #eaf2fb; border: 1px solid #b9d3f0; }
     .example .tag { display: block; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; color: #5b6477; }
     .example .after .tag { color: #0a66c2; }
+
+    /* Upgrade card */
+    #upgrade { display: none; }
+    #upgrade h2 { font-size: 1.25rem; text-align: center; }
+    #upgrade .sub { text-align: center; color: #5b6477; margin: 6px 0 18px; }
+    .plans { display: flex; gap: 12px; flex-wrap: wrap; }
+    .plan { flex: 1 1 220px; border: 2px solid #cfd6e4; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; background: #fff; }
+    .plan.selected { border-color: #0a66c2; background: #eaf2fb; }
+    .plan .name { font-weight: 700; }
+    .plan .price { font-size: 1.6rem; font-weight: 800; margin: 6px 0; color: #0a66c2; }
+    .plan .note { font-size: 0.85rem; color: #5b6477; }
+    .plan .badge { display: inline-block; background: #0a66c2; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-bottom: 6px; }
+    #upgrade ul { margin: 16px 0 0 20px; color: #3a4254; font-size: 0.95rem; }
+    #waitlistDone { display: none; text-align: center; margin-top: 16px; font-weight: 600; color: #0a66c2; }
   </style>
 </head>
 <body>
@@ -54,7 +68,7 @@ What almost made you quit something that later worked out?</div>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="formCard">
       <label for="topic">What do you want to post about?</label>
       <textarea id="topic" placeholder="Example: I got my first internship offer after 40 rejections"></textarea>
 
@@ -79,6 +93,36 @@ What almost made you quit something that later worked out?</div>
         <p class="small">This copies your post and opens LinkedIn. Just paste it there.</p>
       </div>
     </div>
+
+    <div class="card" id="upgrade">
+      <h2>You have used your 3 free posts</h2>
+      <p class="sub">Go unlimited and keep your posting streak alive.</p>
+
+      <div class="plans">
+        <div class="plan selected" data-plan="monthly">
+          <div class="name">Monthly</div>
+          <div class="price">&#8377;199</div>
+          <div class="note">per month, cancel anytime</div>
+        </div>
+        <div class="plan" data-plan="yearly">
+          <span class="badge">SAVE 37%</span>
+          <div class="name">Yearly</div>
+          <div class="price">&#8377;1,499</div>
+          <div class="note">per year, about &#8377;125 a month</div>
+        </div>
+      </div>
+
+      <ul>
+        <li>Unlimited LinkedIn posts</li>
+        <li>Copies your writing style from your old posts</li>
+        <li>All tones, new ones added often</li>
+      </ul>
+
+      <label for="waitEmail">Paid plans open soon. Leave your email and we will tell you first.</label>
+      <input id="waitEmail" type="email" placeholder="you@example.com">
+      <button id="waitBtn">Notify me</button>
+      <p id="waitlistDone">Thank you! We will email you the moment paid plans open.</p>
+    </div>
   </main>
 
   <footer>Built by Krish Yadav</footer>
@@ -89,14 +133,22 @@ What almost made you quit something that later worked out?</div>
     document.getElementById('left').textContent = postsLeft;
 
     const generateBtn = document.getElementById('generate');
+    let selectedPlan = 'monthly';
+
+    function showUpgrade() {
+      document.getElementById('upgrade').style.display = 'block';
+    }
+
+    // If the free posts are already used up, show the upgrade card on page load.
+    if (postsLeft <= 0) { showUpgrade(); }
 
     generateBtn.addEventListener('click', async function () {
       const topic = document.getElementById('topic').value.trim();
       const tone = document.getElementById('tone').value;
       const sample = document.getElementById('sample').value.trim();
 
+      if (postsLeft <= 0) { showUpgrade(); document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' }); return; }
       if (!topic) { alert('Please type a topic first.'); return; }
-      if (postsLeft <= 0) { alert('Free posts finished. Paid plans are coming soon.'); return; }
 
       generateBtn.disabled = true;
       generateBtn.textContent = 'Writing...';
@@ -117,6 +169,7 @@ What almost made you quit something that later worked out?</div>
           document.getElementById('left').textContent = postsLeft;
           document.getElementById('output').textContent = data.post;
           document.getElementById('result').style.display = 'block';
+          if (postsLeft <= 0) { showUpgrade(); }
         }
       } catch (err) {
         alert('Network problem. Please check your internet and try again.');
@@ -137,6 +190,41 @@ What almost made you quit something that later worked out?</div>
       navigator.clipboard.writeText(text).finally(function () {
         window.open('https://www.linkedin.com/feed/?shareActive=true', '_blank');
       });
+    });
+
+    // Plan selection
+    document.querySelectorAll('.plan').forEach(function (el) {
+      el.addEventListener('click', function () {
+        document.querySelectorAll('.plan').forEach(function (p) { p.classList.remove('selected'); });
+        el.classList.add('selected');
+        selectedPlan = el.getAttribute('data-plan');
+      });
+    });
+
+    // Waitlist
+    document.getElementById('waitBtn').addEventListener('click', async function () {
+      const email = document.getElementById('waitEmail').value.trim();
+      const btn = this;
+      if (!email) { alert('Please enter your email.'); return; }
+
+      btn.disabled = true;
+      try {
+        const response = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, plan: selectedPlan })
+        });
+        if (response.ok) {
+          document.getElementById('waitlistDone').style.display = 'block';
+          btn.style.display = 'none';
+        } else {
+          alert('Please check your email and try again.');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        alert('Network problem. Please try again.');
+        btn.disabled = false;
+      }
     });
   </script>
 </body>
