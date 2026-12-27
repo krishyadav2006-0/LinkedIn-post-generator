@@ -17,6 +17,7 @@
     textarea { min-height: 110px; resize: vertical; }
     button { margin-top: 18px; width: 100%; padding: 14px; background: #0a66c2; color: #fff; border: 0; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
     button:hover { background: #084f97; }
+    button:disabled { background: #8fb4dd; cursor: wait; }
     #result { display: none; margin-top: 22px; }
     #output { white-space: pre-wrap; background: #f4f6fb; border-radius: 8px; padding: 16px; margin-top: 8px; }
     .small { font-size: 0.85rem; color: #5b6477; margin-top: 10px; text-align: center; }
@@ -58,33 +59,46 @@
   <footer>Built by Krish Yadav</footer>
 
   <script>
-    let postsLeft = 3;
+    // Posts left are saved in the browser so a refresh does not reset them.
+    let postsLeft = parseInt(localStorage.getItem('postsLeft') || '3', 10);
+    document.getElementById('left').textContent = postsLeft;
 
-    function makePost(topic, tone) {
-      const openers = {
-        friendly: 'Quick story, and I promise it is worth it.',
-        professional: 'A lesson I learned recently that I want to share.',
-        inspiring: 'Nobody tells you this when you start.'
-      };
-      return openers[tone] + '\n\n' + topic + '\n\n' +
-        'Here is what it taught me:\n' +
-        '1. Small steps beat big plans.\n' +
-        '2. Showing up matters more than being perfect.\n' +
-        '3. Share what you learn, someone needs to hear it.\n\n' +
-        'What is one lesson that stuck with you? Tell me in the comments.\n\n' +
-        '#LinkedIn #Growth #Learning';
-    }
+    const generateBtn = document.getElementById('generate');
 
-    document.getElementById('generate').addEventListener('click', function () {
+    generateBtn.addEventListener('click', async function () {
       const topic = document.getElementById('topic').value.trim();
       const tone = document.getElementById('tone').value;
+      const sample = document.getElementById('sample').value.trim();
+
       if (!topic) { alert('Please type a topic first.'); return; }
       if (postsLeft <= 0) { alert('Free posts finished. Paid plans are coming soon.'); return; }
 
-      postsLeft -= 1;
-      document.getElementById('left').textContent = postsLeft;
-      document.getElementById('output').textContent = makePost(topic, tone);
-      document.getElementById('result').style.display = 'block';
+      generateBtn.disabled = true;
+      generateBtn.textContent = 'Writing...';
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ topic: topic, tone: tone, sample: sample })
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.post) {
+          alert('Could not write the post. Please try again in a minute.');
+        } else {
+          postsLeft -= 1;
+          localStorage.setItem('postsLeft', String(postsLeft));
+          document.getElementById('left').textContent = postsLeft;
+          document.getElementById('output').textContent = data.post;
+          document.getElementById('result').style.display = 'block';
+        }
+      } catch (err) {
+        alert('Network problem. Please check your internet and try again.');
+      }
+
+      generateBtn.disabled = false;
+      generateBtn.textContent = 'Write my post';
     });
 
     document.getElementById('copy').addEventListener('click', function () {
