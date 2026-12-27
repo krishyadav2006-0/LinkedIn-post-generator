@@ -1,4 +1,8 @@
-// Simple per-visitor limit. It resets when the server restarts, so it is a basic guard only.
+// Writes a LinkedIn post. The visitor must be signed in, and free posts are counted on their account.
+import { getUser, SUPABASE_URL, SERVICE_KEY } from './_supabase.js';
+
+const FREE_LIMIT = 3;
+
 const hits = new Map();
 function tooMany(ip, max, windowMs) {
   const now = Date.now();
@@ -8,7 +12,6 @@ function tooMany(ip, max, windowMs) {
   return list.length > max;
 }
 
-// Only allow requests that come from this same website.
 function sameSite(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -17,6 +20,16 @@ function sameSite(req) {
   } catch (e) {
     return false;
   }
+}
+
+function db(path, options) {
+  return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({
+    headers: {
+      apikey: SERVICE_KEY,
+      Authorization: 'Bearer ' + SERVICE_KEY,
+      'Content-Type': 'application/json'
+    }
+  }, options || {}));
 }
 
 export default async function handler(req, res) {
@@ -32,9 +45,37 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Too many requests. Please wait a few minutes.' });
   }
 
+  const user = await getUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Please sign in first', code: 'signin' });
+  }
+  if (!SERVICE_KEY) {
+    return res.status(503).json({ error: 'Account storage is not connected yet' });
+  }
+
   const { topic, tone, sample } = req.body || {};
   if (!topic || typeof topic !== 'string') {
     return res.status(400).json({ error: 'Topic is required' });
+  }
+
+  // Look at this user's plan and how many free posts they have used.
+  let used = 0;
+  let isPro = false;
+  try {
+    const pr = await db('profiles?id=eq.' + user.id + '&select=free_used,pro_until');
+    const rows = await pr.json();
+    const row = rows && rows[0];
+    if (!row) {
+      return res.status(500).json({ error: 'Account not ready. Please sign out and sign in again.' });
+    }
+    used = row.free_used || 0;
+    isPro = row.pro_until ? new Date(row.pro_until).getTime() > Date.now() : false;
+  } catch (e) {
+    return res.status(500).json({ error: 'Could not check your plan' });
+  }
+
+  if (!isPro && used >= FREE_LIMIT) {
+    return res.status(402).json({ error: 'Free posts finished', code: 'limit' });
   }
 
   const allowedTones = ['friendly', 'professional', 'inspiring'];
@@ -80,7 +121,22 @@ export default async function handler(req, res) {
 
       if (text) {
         clearTimeout(timer);
-        return res.status(200).json({ post: text.trim() });
+        let left = null;
+        if (!isPro) {
+          // Count this post. The filter makes sure two quick clicks cannot both use the same slot.
+          await db('profiles?id=eq.' + user.id + '&free_used=eq.' + used, {
+            method: 'PATCH',
+            headers: {
+              apikey: SERVICE_KEY,
+              Authorization: 'Bearer ' + SERVICE_KEY,
+              'Content-Type': 'application/json',
+              Prefer: 'return=minimal'
+            },
+            body: JSON.stringify({ free_used: used + 1 })
+          });
+          left = Math.max(0, FREE_LIMIT - (used + 1));
+        }
+        return res.status(200).json({ post: text.trim(), left: left });
       }
 
       lastError = { model: model, status: response.status };

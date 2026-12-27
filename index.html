@@ -169,7 +169,7 @@ What almost made you quit something that later worked out?</div>
       <textarea id="sample" placeholder="This helps the tool copy your writing style"></textarea>
 
       <button class="main" id="generate">Write my post</button>
-      <p class="small" id="leftLine">Free plan: <span id="left">3</span> posts left</p>
+      <p class="small" id="leftLine">Sign in to get 3 free posts</p>
 
       <div id="result">
         <label>Your post, as it will look on LinkedIn</label>
@@ -245,29 +245,36 @@ What almost made you quit something that later worked out?</div>
   <script>
     var SUPABASE_URL = 'https://mytlebvgevjsowfvtjxx.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_tS0vcTHUSrD2ko1dXAeWPw_40KFBRvo';
+    var FREE_LIMIT = 3;
     var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    var postsLeft = parseInt(localStorage.getItem('postsLeft') || '3', 10);
     var selectedTone = 'friendly';
     var selectedPlan = 'monthly';
     var session = null;
     var proUntil = 0;
+    var freeUsed = 0;
     var signUpMode = false;
 
     function isPro() { return Boolean(session) && proUntil > Date.now(); }
+    function freeLeft() { return Math.max(0, FREE_LIMIT - freeUsed); }
 
     function renderAll() {
-      document.getElementById('left').textContent = postsLeft;
       var pill = document.getElementById('pill');
       var leftLine = document.getElementById('leftLine');
-      if (isPro()) {
+      var upgrade = document.getElementById('upgrade');
+
+      if (!session) {
+        pill.innerHTML = '<b>3</b> free posts, no card needed';
+        leftLine.textContent = 'Sign in to get 3 free posts';
+        upgrade.style.display = 'none';
+      } else if (isPro()) {
         pill.innerHTML = '<b>Pro</b> unlimited posts';
         leftLine.textContent = 'Pro plan: unlimited posts';
-        document.getElementById('upgrade').style.display = 'none';
+        upgrade.style.display = 'none';
       } else {
-        pill.innerHTML = '<b>' + postsLeft + '</b> free posts, no card needed';
-        leftLine.innerHTML = 'Free plan: <span id="left">' + postsLeft + '</span> posts left';
-        if (postsLeft <= 0) { document.getElementById('upgrade').style.display = 'block'; }
+        pill.innerHTML = '<b>' + freeLeft() + '</b> free posts left';
+        leftLine.textContent = 'Free plan: ' + freeLeft() + ' posts left';
+        upgrade.style.display = freeLeft() <= 0 ? 'block' : 'none';
       }
       document.getElementById('who').textContent = session ? session.user.email : '';
       document.getElementById('signinBtn').textContent = session ? 'Sign out' : 'Sign in';
@@ -275,9 +282,13 @@ What almost made you quit something that later worked out?</div>
 
     async function loadProfile() {
       proUntil = 0;
+      freeUsed = 0;
       if (session) {
-        var r = await sb.from('profiles').select('pro_until').eq('id', session.user.id).maybeSingle();
-        if (r.data && r.data.pro_until) { proUntil = new Date(r.data.pro_until).getTime(); }
+        var r = await sb.from('profiles').select('pro_until, free_used').eq('id', session.user.id).maybeSingle();
+        if (r.data) {
+          if (r.data.pro_until) { proUntil = new Date(r.data.pro_until).getTime(); }
+          freeUsed = r.data.free_used || 0;
+        }
       }
       renderAll();
     }
@@ -364,7 +375,12 @@ What almost made you quit something that later worked out?</div>
       var topic = document.getElementById('topic').value.trim();
       var sample = document.getElementById('sample').value.trim();
 
-      if (!isPro() && postsLeft <= 0) {
+      if (!session) {
+        openModal(true);
+        setMsg('Create a free account to get your 3 free posts.', true);
+        return;
+      }
+      if (!isPro() && freeLeft() <= 0) {
         document.getElementById('upgrade').style.display = 'block';
         document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' });
         return;
@@ -377,18 +393,22 @@ What almost made you quit something that later worked out?</div>
       try {
         var response = await fetch('/api/generate', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
           body: JSON.stringify({ topic: topic, tone: selectedTone, sample: sample })
         });
         var data = await response.json();
 
-        if (!response.ok || !data.post) {
-          alert('Could not write the post. Please try again in a minute.');
+        if (response.status === 401) {
+          openModal(false);
+          setMsg('Please sign in again.', false);
+        } else if (response.status === 402) {
+          freeUsed = FREE_LIMIT;
+          renderAll();
+          document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' });
+        } else if (!response.ok || !data.post) {
+          alert(data.error || 'Could not write the post. Please try again in a minute.');
         } else {
-          if (!isPro()) {
-            postsLeft -= 1;
-            localStorage.setItem('postsLeft', String(postsLeft));
-          }
+          if (!isPro() && typeof data.left === 'number') { freeUsed = FREE_LIMIT - data.left; }
           renderAll();
           document.getElementById('output').textContent = data.post;
           document.getElementById('result').style.display = 'block';
