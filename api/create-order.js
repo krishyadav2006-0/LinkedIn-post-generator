@@ -1,10 +1,11 @@
-// Creates a Razorpay order. The price is decided here on the server, never by the browser.
+// Creates a Razorpay order for a signed-in user. The price is decided here on the server.
+import { getUser } from './_supabase.js';
+
 const PLANS = {
   monthly: { amount: 19900, label: 'PostVoice Monthly' },
   yearly: { amount: 149900, label: 'PostVoice Yearly' }
 };
 
-// Simple per-visitor limit. It resets when the server restarts, so it is a basic guard only.
 const hits = new Map();
 function tooMany(ip, max, windowMs) {
   const now = Date.now();
@@ -14,7 +15,6 @@ function tooMany(ip, max, windowMs) {
   return list.length > max;
 }
 
-// Only allow requests that come from this same website.
 function sameSite(req) {
   const origin = req.headers.origin;
   if (!origin) return true;
@@ -38,6 +38,11 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Too many tries. Please wait a few minutes.' });
   }
 
+  const user = await getUser(req);
+  if (!user) {
+    return res.status(401).json({ error: 'Please sign in first' });
+  }
+
   const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
   const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   if (!keyId || !keySecret) {
@@ -58,7 +63,7 @@ export default async function handler(req, res) {
         amount: PLANS[plan].amount,
         currency: 'INR',
         receipt: 'pv_' + Date.now(),
-        notes: { plan: plan }
+        notes: { plan: plan, user_id: user.id }
       })
     });
     const order = await response.json();
