@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PostVoice - LinkedIn posts in your own voice</title>
-  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #07080f;
@@ -34,10 +35,12 @@
 
     .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 0 18px 60px; }
 
-    nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; gap: 10px; }
     .logo { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
     .logo .dot { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 0 14px var(--b); }
-    .signin { background: var(--panel); border: 1px solid var(--line); color: var(--text); padding: 9px 18px; border-radius: 99px; font-weight: 600; cursor: pointer; backdrop-filter: blur(8px); }
+    .navright { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    #who { color: var(--muted); font-size: 0.85rem; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .signin { background: var(--panel); border: 1px solid var(--line); color: var(--text); padding: 9px 18px; border-radius: 99px; font-weight: 600; cursor: pointer; backdrop-filter: blur(8px); white-space: nowrap; }
     .signin:hover { border-color: var(--b); }
 
     .hero { text-align: center; padding: 34px 0 28px; }
@@ -85,8 +88,8 @@
     .feed { background: #fff; color: #1b1f2a; border-radius: 14px; padding: 16px; box-shadow: 0 10px 34px rgba(0,0,0,0.45); }
     .feed .who { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
     .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--c)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
-    .who .n { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
-    .who .s { font-size: 0.78rem; color: #666; }
+    .feed .n { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+    .feed .s { font-size: 0.78rem; color: #666; }
     #output { white-space: pre-wrap; font-size: 0.97rem; }
     .feed .bar { display: flex; justify-content: space-around; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e6e8ee; color: #666; font-size: 0.85rem; font-weight: 600; }
     .actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -107,9 +110,12 @@
     #waitlistDone { display: none; text-align: center; margin-top: 16px; font-weight: 700; color: var(--b); }
 
     #modal { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; padding: 20px; }
-    #modal .sheet { background: #12131f; border: 1px solid var(--line); border-radius: 20px; padding: 26px; max-width: 380px; width: 100%; text-align: center; }
-    #modal h3 { margin-bottom: 8px; }
-    #modal p { color: var(--muted); font-size: 0.95rem; }
+    #modal .sheet { background: #12131f; border: 1px solid var(--line); border-radius: 20px; padding: 26px; max-width: 400px; width: 100%; }
+    #modal h3 { margin-bottom: 4px; text-align: center; }
+    #modal .hint { color: var(--muted); font-size: 0.9rem; text-align: center; margin-bottom: 4px; }
+    #authMsg { min-height: 1.3em; margin-top: 12px; font-size: 0.9rem; text-align: center; color: var(--c); }
+    #authMsg.ok { color: var(--b); }
+    #switchAuth { background: none; border: 0; color: var(--b); cursor: pointer; font-size: 0.9rem; margin-top: 14px; width: 100%; }
 
     footer { text-align: center; padding: 30px 0 0; color: var(--muted); font-size: 0.85rem; }
   </style>
@@ -122,13 +128,16 @@
   <div class="wrap">
     <nav>
       <div class="logo"><span class="dot"></span>PostVoice</div>
-      <button class="signin" id="signinBtn">Sign in</button>
+      <div class="navright">
+        <span id="who"></span>
+        <button class="signin" id="signinBtn">Sign in</button>
+      </div>
     </nav>
 
     <section class="hero">
       <h1>Your ideas.<br><span class="grad">Your voice.</span><br>Ready for LinkedIn.</h1>
       <p>Type a thought. Get a post that sounds like you wrote it on your best day.</p>
-      <span class="pill" id="pill"><b id="pillLeft">3</b> free posts, no card needed</span>
+      <span class="pill" id="pill"><b>3</b> free posts, no card needed</span>
     </section>
 
     <div class="glass compare">
@@ -201,7 +210,7 @@ What almost made you quit something that later worked out?</div>
       <ul>
         <li>Unlimited LinkedIn posts</li>
         <li>Copies your writing style from your old posts</li>
-        <li>All tones, new ones added often</li>
+        <li>Your plan is saved to your account, on any device</li>
       </ul>
 
       <button class="main" id="payBtn">Pay and go unlimited</button>
@@ -220,37 +229,127 @@ What almost made you quit something that later worked out?</div>
 
   <div id="modal">
     <div class="sheet">
-      <h3>Sign in is coming soon</h3>
-      <p>Accounts will let you save your posts and your writing style. For now, just write, no login needed.</p>
-      <button class="main" id="closeModal">Got it</button>
+      <h3 id="authTitle">Sign in</h3>
+      <p class="hint" id="authHint">Save your plan to your account and use it on any device.</p>
+      <label for="authEmail">Email</label>
+      <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      <label for="authPass">Password</label>
+      <input id="authPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
+      <button class="main" id="authGo">Sign in</button>
+      <div id="authMsg"></div>
+      <button id="switchAuth">New here? Create an account</button>
+      <button class="ghost" id="closeModal">Close</button>
     </div>
   </div>
 
   <script>
-    let postsLeft = parseInt(localStorage.getItem('postsLeft') || '3', 10);
-    let selectedTone = 'friendly';
-    let selectedPlan = 'monthly';
+    var SUPABASE_URL = 'https://mytlebvgevjsowfvtjxx.supabase.co';
+    var SUPABASE_KEY = 'sb_publishable_tS0vcTHUSrD2ko1dXAeWPw_40KFBRvo';
+    var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    function isPro() {
-      return parseInt(localStorage.getItem('proUntil') || '0', 10) > Date.now();
-    }
+    var postsLeft = parseInt(localStorage.getItem('postsLeft') || '3', 10);
+    var selectedTone = 'friendly';
+    var selectedPlan = 'monthly';
+    var session = null;
+    var proUntil = 0;
+    var signUpMode = false;
 
-    function renderLeft() {
+    function isPro() { return Boolean(session) && proUntil > Date.now(); }
+
+    function renderAll() {
       document.getElementById('left').textContent = postsLeft;
+      var pill = document.getElementById('pill');
+      var leftLine = document.getElementById('leftLine');
       if (isPro()) {
-        document.getElementById('pill').innerHTML = '<b>Pro</b> unlimited posts';
-        document.getElementById('leftLine').textContent = 'Pro plan: unlimited posts';
+        pill.innerHTML = '<b>Pro</b> unlimited posts';
+        leftLine.textContent = 'Pro plan: unlimited posts';
         document.getElementById('upgrade').style.display = 'none';
       } else {
-        document.getElementById('pill').innerHTML = '<b id="pillLeft">' + postsLeft + '</b> free posts, no card needed';
+        pill.innerHTML = '<b>' + postsLeft + '</b> free posts, no card needed';
+        leftLine.innerHTML = 'Free plan: <span id="left">' + postsLeft + '</span> posts left';
+        if (postsLeft <= 0) { document.getElementById('upgrade').style.display = 'block'; }
       }
+      document.getElementById('who').textContent = session ? session.user.email : '';
+      document.getElementById('signinBtn').textContent = session ? 'Sign out' : 'Sign in';
     }
-    function showUpgrade() {
-      document.getElementById('upgrade').style.display = 'block';
-    }
-    renderLeft();
-    if (!isPro() && postsLeft <= 0) { showUpgrade(); }
 
+    async function loadProfile() {
+      proUntil = 0;
+      if (session) {
+        var r = await sb.from('profiles').select('pro_until').eq('id', session.user.id).maybeSingle();
+        if (r.data && r.data.pro_until) { proUntil = new Date(r.data.pro_until).getTime(); }
+      }
+      renderAll();
+    }
+
+    sb.auth.getSession().then(function (r) {
+      session = r.data.session;
+      loadProfile();
+    });
+    sb.auth.onAuthStateChange(function (event, s) {
+      session = s;
+      loadProfile();
+    });
+    renderAll();
+
+    // Sign in and sign up
+    function openModal(signUp) {
+      signUpMode = Boolean(signUp);
+      applyAuthMode();
+      document.getElementById('authMsg').textContent = '';
+      document.getElementById('modal').style.display = 'flex';
+    }
+    function applyAuthMode() {
+      document.getElementById('authTitle').textContent = signUpMode ? 'Create your account' : 'Sign in';
+      document.getElementById('authGo').textContent = signUpMode ? 'Create account' : 'Sign in';
+      document.getElementById('switchAuth').textContent = signUpMode ? 'Already have an account? Sign in' : 'New here? Create an account';
+      document.getElementById('authPass').setAttribute('autocomplete', signUpMode ? 'new-password' : 'current-password');
+    }
+    function setMsg(text, ok) {
+      var el = document.getElementById('authMsg');
+      el.textContent = text;
+      el.className = ok ? 'ok' : '';
+    }
+
+    document.getElementById('signinBtn').addEventListener('click', async function () {
+      if (session) { await sb.auth.signOut(); return; }
+      openModal(false);
+    });
+    document.getElementById('closeModal').addEventListener('click', function () {
+      document.getElementById('modal').style.display = 'none';
+    });
+    document.getElementById('switchAuth').addEventListener('click', function () {
+      signUpMode = !signUpMode;
+      applyAuthMode();
+      setMsg('', false);
+    });
+    document.getElementById('authGo').addEventListener('click', async function () {
+      var email = document.getElementById('authEmail').value.trim();
+      var pass = document.getElementById('authPass').value;
+      if (!email || !pass) { setMsg('Please enter your email and password.', false); return; }
+      if (signUpMode && pass.length < 8) { setMsg('Password needs at least 8 characters.', false); return; }
+
+      var btn = this;
+      btn.disabled = true;
+      setMsg('Please wait...', true);
+      try {
+        if (signUpMode) {
+          var up = await sb.auth.signUp({ email: email, password: pass });
+          if (up.error) { setMsg(up.error.message, false); }
+          else if (up.data.session) { document.getElementById('modal').style.display = 'none'; }
+          else { setMsg('Account created. Check your email and tap the link, then sign in.', true); }
+        } else {
+          var inn = await sb.auth.signInWithPassword({ email: email, password: pass });
+          if (inn.error) { setMsg(inn.error.message, false); }
+          else { document.getElementById('modal').style.display = 'none'; }
+        }
+      } catch (e) {
+        setMsg('Network problem. Please try again.', false);
+      }
+      btn.disabled = false;
+    });
+
+    // Writing posts
     document.querySelectorAll('.tone').forEach(function (chip) {
       chip.addEventListener('click', function () {
         document.querySelectorAll('.tone').forEach(function (c) { c.classList.remove('on'); });
@@ -259,25 +358,29 @@ What almost made you quit something that later worked out?</div>
       });
     });
 
-    const generateBtn = document.getElementById('generate');
+    var generateBtn = document.getElementById('generate');
 
     generateBtn.addEventListener('click', async function () {
-      const topic = document.getElementById('topic').value.trim();
-      const sample = document.getElementById('sample').value.trim();
+      var topic = document.getElementById('topic').value.trim();
+      var sample = document.getElementById('sample').value.trim();
 
-      if (!isPro() && postsLeft <= 0) { showUpgrade(); document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' }); return; }
+      if (!isPro() && postsLeft <= 0) {
+        document.getElementById('upgrade').style.display = 'block';
+        document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
       if (!topic) { alert('Please type a topic first.'); return; }
 
       generateBtn.disabled = true;
       generateBtn.textContent = 'Writing...';
 
       try {
-        const response = await fetch('/api/generate', {
+        var response = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ topic: topic, tone: selectedTone, sample: sample })
         });
-        const data = await response.json();
+        var data = await response.json();
 
         if (!response.ok || !data.post) {
           alert('Could not write the post. Please try again in a minute.');
@@ -286,11 +389,10 @@ What almost made you quit something that later worked out?</div>
             postsLeft -= 1;
             localStorage.setItem('postsLeft', String(postsLeft));
           }
-          renderLeft();
+          renderAll();
           document.getElementById('output').textContent = data.post;
           document.getElementById('result').style.display = 'block';
           document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          if (!isPro() && postsLeft <= 0) { showUpgrade(); }
         }
       } catch (err) {
         alert('Network problem. Please check your internet and try again.');
@@ -303,11 +405,12 @@ What almost made you quit something that later worked out?</div>
     document.getElementById('copy').addEventListener('click', function () {
       navigator.clipboard.writeText(document.getElementById('output').textContent);
       this.textContent = 'Copied!';
-      setTimeout(() => { this.textContent = 'Copy post'; }, 1500);
+      var b = this;
+      setTimeout(function () { b.textContent = 'Copy post'; }, 1500);
     });
 
     document.getElementById('share').addEventListener('click', function () {
-      const text = document.getElementById('output').textContent;
+      var text = document.getElementById('output').textContent;
       navigator.clipboard.writeText(text).finally(function () {
         window.open('https://www.linkedin.com/feed/?shareActive=true', '_blank');
       });
@@ -321,49 +424,59 @@ What almost made you quit something that later worked out?</div>
       });
     });
 
-    // Payment with Razorpay Checkout
-    const payBtn = document.getElementById('payBtn');
+    // Payment. The user must be signed in, so the plan is saved to their account.
+    var payBtn = document.getElementById('payBtn');
     payBtn.addEventListener('click', async function () {
+      if (!session) {
+        openModal(true);
+        setMsg('Create a free account first, so your plan is saved.', true);
+        return;
+      }
+
       payBtn.disabled = true;
       payBtn.textContent = 'Opening payment...';
+      var token = session.access_token;
 
       try {
-        const r = await fetch('/api/create-order', {
+        var r = await fetch('/api/create-order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
           body: JSON.stringify({ plan: selectedPlan })
         });
-        const d = await r.json();
+        var d = await r.json();
 
-        if (!r.ok) {
-          // Payments are not switched on yet, so fall back to the email list.
+        if (r.status === 503) {
           document.getElementById('waitBox').style.display = 'block';
           payBtn.style.display = 'none';
           return;
         }
+        if (!r.ok) {
+          alert(d.error || 'Could not start the payment. Please try again.');
+          return;
+        }
 
-        const options = {
+        var options = {
           key: d.keyId,
           amount: d.amount,
           currency: d.currency,
           name: 'PostVoice',
           description: d.label,
           order_id: d.orderId,
+          prefill: { email: session.user.email },
           theme: { color: '#7c5cff' },
           handler: async function (resp) {
             try {
-              const v = await fetch('/api/verify', {
+              var v = await fetch('/api/verify', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
                 body: JSON.stringify(resp)
               });
-              const vd = await v.json();
+              var vd = await v.json();
               if (v.ok && vd.ok) {
-                localStorage.setItem('proUntil', String(Date.now() + vd.days * 86400000));
-                renderLeft();
+                await loadProfile();
                 alert('Payment done! You now have unlimited posts.');
               } else {
-                alert('We could not confirm your payment. If money was cut, please contact us with your payment ID: ' + resp.razorpay_payment_id);
+                alert((vd && vd.error) || ('We could not confirm your payment. Your payment ID is ' + resp.razorpay_payment_id));
               }
             } catch (e) {
               alert('Network problem while confirming. Your payment ID is ' + resp.razorpay_payment_id + '. Please keep it safe.');
@@ -381,13 +494,13 @@ What almost made you quit something that later worked out?</div>
 
     // Email list, used only when payments are not switched on
     document.getElementById('waitBtn').addEventListener('click', async function () {
-      const email = document.getElementById('waitEmail').value.trim();
-      const btn = this;
+      var email = document.getElementById('waitEmail').value.trim();
+      var btn = this;
       if (!email) { alert('Please enter your email.'); return; }
 
       btn.disabled = true;
       try {
-        const response = await fetch('/api/waitlist', {
+        var response = await fetch('/api/waitlist', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: email, plan: selectedPlan })
@@ -403,13 +516,6 @@ What almost made you quit something that later worked out?</div>
         alert('Network problem. Please try again.');
         btn.disabled = false;
       }
-    });
-
-    document.getElementById('signinBtn').addEventListener('click', function () {
-      document.getElementById('modal').style.display = 'flex';
-    });
-    document.getElementById('closeModal').addEventListener('click', function () {
-      document.getElementById('modal').style.display = 'none';
     });
   </script>
 </body>
