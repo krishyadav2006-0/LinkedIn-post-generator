@@ -5,56 +5,137 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PostVoice - LinkedIn posts in your own voice</title>
   <style>
+    :root {
+      --bg: #07080f;
+      --panel: rgba(255,255,255,0.05);
+      --line: rgba(255,255,255,0.12);
+      --text: #eef0ff;
+      --muted: #9aa0c3;
+      --a: #7c5cff;
+      --b: #00d4ff;
+      --c: #ff4fd8;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; background: #f4f6fb; color: #1b1f2a; line-height: 1.5; }
-    header { background: #0a66c2; color: #fff; padding: 48px 20px; text-align: center; }
-    header h1 { font-size: 2rem; margin-bottom: 8px; }
-    header p { opacity: 0.9; max-width: 520px; margin: 0 auto; }
-    main { max-width: 640px; margin: -24px auto 40px; padding: 0 16px; }
-    .card { background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 18px rgba(0,0,0,0.08); margin-bottom: 20px; }
-    label { display: block; font-weight: 600; margin: 14px 0 6px; }
-    input, textarea, select { width: 100%; padding: 12px; border: 1px solid #cfd6e4; border-radius: 8px; font-size: 1rem; font-family: inherit; }
-    textarea { min-height: 110px; resize: vertical; }
-    button { margin-top: 18px; width: 100%; padding: 14px; background: #0a66c2; color: #fff; border: 0; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-    button:hover { background: #084f97; }
-    button:disabled { background: #8fb4dd; cursor: wait; }
-    button.secondary { background: #fff; color: #0a66c2; border: 2px solid #0a66c2; }
-    button.secondary:hover { background: #eaf2fb; }
-    #result { display: none; margin-top: 22px; }
-    #output { white-space: pre-wrap; background: #f4f6fb; border-radius: 8px; padding: 16px; margin-top: 8px; }
-    .small { font-size: 0.85rem; color: #5b6477; margin-top: 10px; text-align: center; }
-    footer { text-align: center; padding: 24px; color: #5b6477; font-size: 0.85rem; }
-    .example h2 { font-size: 1.1rem; margin-bottom: 12px; }
-    .example .row { display: flex; gap: 12px; flex-wrap: wrap; }
-    .example .box { flex: 1 1 240px; border-radius: 10px; padding: 14px; font-size: 0.92rem; white-space: pre-wrap; }
-    .example .before { background: #f1f1f1; }
-    .example .after { background: #eaf2fb; border: 1px solid #b9d3f0; }
-    .example .tag { display: block; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; color: #5b6477; }
-    .example .after .tag { color: #0a66c2; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* glowing blobs in the background */
+    .blob { position: fixed; border-radius: 50%; filter: blur(90px); opacity: 0.45; z-index: 0; pointer-events: none; animation: float 14s ease-in-out infinite; }
+    .blob.one { width: 420px; height: 420px; background: var(--a); top: -120px; left: -100px; }
+    .blob.two { width: 380px; height: 380px; background: var(--b); bottom: -120px; right: -80px; animation-delay: -5s; }
+    .blob.three { width: 300px; height: 300px; background: var(--c); top: 40%; left: 55%; opacity: 0.25; animation-delay: -9s; }
+    @keyframes float { 0%,100% { transform: translate(0,0); } 50% { transform: translate(30px,-40px); } }
 
-    /* Upgrade card */
+    .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 0 18px 60px; }
+
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+    .logo { font-weight: 800; font-size: 1.25rem; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .logo .dot { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 0 14px var(--b); }
+    .signin { background: var(--panel); border: 1px solid var(--line); color: var(--text); padding: 9px 18px; border-radius: 99px; font-weight: 600; cursor: pointer; backdrop-filter: blur(8px); }
+    .signin:hover { border-color: var(--b); }
+
+    .hero { text-align: center; padding: 34px 0 28px; }
+    .hero h1 { font-size: clamp(2.1rem, 7vw, 3.4rem); line-height: 1.08; letter-spacing: -0.03em; font-weight: 800; }
+    .grad { background: linear-gradient(90deg, var(--a), var(--b), var(--c)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .hero p { color: var(--muted); max-width: 520px; margin: 16px auto 0; font-size: 1.05rem; }
+    .pill { display: inline-block; margin-top: 18px; padding: 6px 14px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); font-size: 0.85rem; color: var(--muted); }
+    .pill b { color: var(--b); }
+
+    .glass { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px; backdrop-filter: blur(14px); margin-top: 22px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+
+    /* before and after */
+    .compare h2 { font-size: 1rem; color: var(--muted); font-weight: 600; margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .box { flex: 1 1 250px; border-radius: 14px; padding: 16px; font-size: 0.93rem; white-space: pre-wrap; }
+    .box.before { background: rgba(255,255,255,0.04); border: 1px dashed var(--line); color: var(--muted); }
+    .box.after { background: linear-gradient(160deg, rgba(124,92,255,0.22), rgba(0,212,255,0.14)); border: 1px solid rgba(124,92,255,0.55); }
+    .tag { display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; color: var(--muted); }
+    .after .tag { color: var(--b); }
+
+    label { display: block; font-weight: 600; margin: 16px 0 8px; font-size: 0.95rem; }
+    textarea, select, input {
+      width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(0,0,0,0.35); color: var(--text); font-size: 1rem; font-family: inherit; outline: none;
+    }
+    textarea:focus, select:focus, input:focus { border-color: var(--a); box-shadow: 0 0 0 3px rgba(124,92,255,0.25); }
+    textarea { min-height: 100px; resize: vertical; }
+    select option { background: #12131f; color: var(--text); }
+
+    .tones { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tone { padding: 9px 16px; border-radius: 99px; border: 1px solid var(--line); background: rgba(0,0,0,0.3); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+    .tone.on { color: #fff; border-color: transparent; background: linear-gradient(90deg, var(--a), var(--b)); box-shadow: 0 0 18px rgba(124,92,255,0.5); }
+
+    button.main {
+      margin-top: 20px; width: 100%; padding: 15px; border: 0; border-radius: 14px; cursor: pointer;
+      font-size: 1.05rem; font-weight: 800; color: #fff; letter-spacing: 0.01em;
+      background: linear-gradient(90deg, var(--a), var(--b)); box-shadow: 0 8px 28px rgba(124,92,255,0.45);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    button.main:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(0,212,255,0.4); }
+    button.main:disabled { opacity: 0.6; cursor: wait; transform: none; }
+    button.ghost { margin-top: 12px; width: 100%; padding: 13px; border-radius: 14px; background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 700; font-size: 1rem; cursor: pointer; }
+    button.ghost:hover { border-color: var(--b); color: var(--b); }
+    .small { font-size: 0.85rem; color: var(--muted); margin-top: 12px; text-align: center; }
+
+    /* live linkedin style preview */
+    #result { display: none; margin-top: 24px; }
+    .feed { background: #fff; color: #1b1f2a; border-radius: 14px; padding: 16px; box-shadow: 0 10px 34px rgba(0,0,0,0.45); }
+    .feed .who { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--c)); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
+    .who .n { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+    .who .s { font-size: 0.78rem; color: #666; }
+    #output { white-space: pre-wrap; font-size: 0.97rem; }
+    .feed .bar { display: flex; justify-content: space-around; margin-top: 14px; padding-top: 10px; border-top: 1px solid #e6e8ee; color: #666; font-size: 0.85rem; font-weight: 600; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .actions button { flex: 1 1 160px; }
+
+    /* upgrade */
     #upgrade { display: none; }
-    #upgrade h2 { font-size: 1.25rem; text-align: center; }
-    #upgrade .sub { text-align: center; color: #5b6477; margin: 6px 0 18px; }
+    #upgrade h2 { font-size: 1.4rem; text-align: center; letter-spacing: -0.02em; }
+    #upgrade .sub { text-align: center; color: var(--muted); margin: 6px 0 18px; }
     .plans { display: flex; gap: 12px; flex-wrap: wrap; }
-    .plan { flex: 1 1 220px; border: 2px solid #cfd6e4; border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; background: #fff; }
-    .plan.selected { border-color: #0a66c2; background: #eaf2fb; }
-    .plan .name { font-weight: 700; }
-    .plan .price { font-size: 1.6rem; font-weight: 800; margin: 6px 0; color: #0a66c2; }
-    .plan .note { font-size: 0.85rem; color: #5b6477; }
-    .plan .badge { display: inline-block; background: #0a66c2; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-bottom: 6px; }
-    #upgrade ul { margin: 16px 0 0 20px; color: #3a4254; font-size: 0.95rem; }
-    #waitlistDone { display: none; text-align: center; margin-top: 16px; font-weight: 600; color: #0a66c2; }
+    .plan { flex: 1 1 220px; border: 1px solid var(--line); border-radius: 16px; padding: 18px; text-align: center; cursor: pointer; background: rgba(0,0,0,0.3); position: relative; }
+    .plan.selected { border-color: var(--b); background: linear-gradient(160deg, rgba(124,92,255,0.22), rgba(0,212,255,0.12)); box-shadow: 0 0 24px rgba(0,212,255,0.25); }
+    .plan .name { font-weight: 700; color: var(--muted); }
+    .plan .price { font-size: 2rem; font-weight: 800; margin: 6px 0; }
+    .plan .note { font-size: 0.85rem; color: var(--muted); }
+    .plan .badge { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: linear-gradient(90deg, var(--c), var(--a)); color: #fff; font-size: 0.72rem; font-weight: 800; padding: 3px 12px; border-radius: 99px; white-space: nowrap; }
+    #upgrade ul { margin: 18px 0 0 20px; color: #c9cdf0; font-size: 0.95rem; }
+    #waitlistDone { display: none; text-align: center; margin-top: 16px; font-weight: 700; color: var(--b); }
+
+    /* sign in popup */
+    #modal { display: none; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.65); align-items: center; justify-content: center; padding: 20px; }
+    #modal .sheet { background: #12131f; border: 1px solid var(--line); border-radius: 20px; padding: 26px; max-width: 380px; width: 100%; text-align: center; }
+    #modal h3 { margin-bottom: 8px; }
+    #modal p { color: var(--muted); font-size: 0.95rem; }
+
+    footer { text-align: center; padding: 30px 0 0; color: var(--muted); font-size: 0.85rem; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>PostVoice</h1>
-    <p>Turn any idea into a LinkedIn post that sounds like you. Your first 3 posts are free.</p>
-  </header>
+  <div class="blob one"></div>
+  <div class="blob two"></div>
+  <div class="blob three"></div>
 
-  <main>
-    <div class="card example">
+  <div class="wrap">
+    <nav>
+      <div class="logo"><span class="dot"></span>PostVoice</div>
+      <button class="signin" id="signinBtn">Sign in</button>
+    </nav>
+
+    <section class="hero">
+      <h1>Your ideas.<br><span class="grad">Your voice.</span><br>Ready for LinkedIn.</h1>
+      <p>Type a thought. Get a post that sounds like you wrote it on your best day.</p>
+      <span class="pill"><b id="pillLeft">3</b> free posts, no card needed</span>
+    </section>
+
+    <div class="glass compare">
       <h2>Same idea, two posts</h2>
       <div class="row">
         <div class="box before"><span class="tag">Generic</span>I am excited to announce that I have started a new internship. Grateful for this opportunity. #blessed #internship</div>
@@ -68,33 +149,42 @@ What almost made you quit something that later worked out?</div>
       </div>
     </div>
 
-    <div class="card" id="formCard">
+    <div class="glass" id="formCard">
       <label for="topic">What do you want to post about?</label>
       <textarea id="topic" placeholder="Example: I got my first internship offer after 40 rejections"></textarea>
 
-      <label for="tone">Tone</label>
-      <select id="tone">
-        <option value="friendly">Friendly</option>
-        <option value="professional">Professional</option>
-        <option value="inspiring">Inspiring</option>
-      </select>
+      <label>Tone</label>
+      <div class="tones" id="tones">
+        <button type="button" class="tone on" data-tone="friendly">Friendly</button>
+        <button type="button" class="tone" data-tone="professional">Professional</button>
+        <button type="button" class="tone" data-tone="inspiring">Inspiring</button>
+      </div>
 
       <label for="sample">Paste one of your old posts (optional)</label>
       <textarea id="sample" placeholder="This helps the tool copy your writing style"></textarea>
 
-      <button id="generate">Write my post</button>
+      <button class="main" id="generate">Write my post</button>
       <p class="small">Free plan: <span id="left">3</span> posts left</p>
 
       <div id="result">
-        <strong>Your post</strong>
-        <div id="output"></div>
-        <button id="copy">Copy post</button>
-        <button id="share" class="secondary">Post on LinkedIn</button>
-        <p class="small">This copies your post and opens LinkedIn. Just paste it there.</p>
+        <label>Your post, as it will look on LinkedIn</label>
+        <div class="feed">
+          <div class="who">
+            <div class="avatar">Y</div>
+            <div><div class="n">You</div><div class="s">Just now</div></div>
+          </div>
+          <div id="output"></div>
+          <div class="bar"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
+        </div>
+        <div class="actions">
+          <button class="ghost" id="copy">Copy post</button>
+          <button class="ghost" id="share">Post on LinkedIn</button>
+        </div>
+        <p class="small">The LinkedIn button copies your post and opens LinkedIn. Tap Start a post and paste.</p>
       </div>
     </div>
 
-    <div class="card" id="upgrade">
+    <div class="glass" id="upgrade">
       <h2>You have used your 3 free posts</h2>
       <p class="sub">Go unlimited and keep your posting streak alive.</p>
 
@@ -120,31 +210,50 @@ What almost made you quit something that later worked out?</div>
 
       <label for="waitEmail">Paid plans open soon. Leave your email and we will tell you first.</label>
       <input id="waitEmail" type="email" placeholder="you@example.com">
-      <button id="waitBtn">Notify me</button>
+      <button class="main" id="waitBtn">Notify me</button>
       <p id="waitlistDone">Thank you! We will email you the moment paid plans open.</p>
     </div>
-  </main>
 
-  <footer>Built by Krish Yadav</footer>
+    <footer>Built by Krish Yadav</footer>
+  </div>
+
+  <div id="modal">
+    <div class="sheet">
+      <h3>Sign in is coming soon</h3>
+      <p>Accounts will let you save your posts and your writing style. For now, just write, no login needed.</p>
+      <button class="main" id="closeModal">Got it</button>
+    </div>
+  </div>
 
   <script>
     // Posts left are saved in the browser so a refresh does not reset them.
     let postsLeft = parseInt(localStorage.getItem('postsLeft') || '3', 10);
-    document.getElementById('left').textContent = postsLeft;
-
-    const generateBtn = document.getElementById('generate');
+    let selectedTone = 'friendly';
     let selectedPlan = 'monthly';
 
+    function renderLeft() {
+      document.getElementById('left').textContent = postsLeft;
+      document.getElementById('pillLeft').textContent = postsLeft;
+    }
     function showUpgrade() {
       document.getElementById('upgrade').style.display = 'block';
     }
-
-    // If the free posts are already used up, show the upgrade card on page load.
+    renderLeft();
     if (postsLeft <= 0) { showUpgrade(); }
+
+    // Tone chips
+    document.querySelectorAll('.tone').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        document.querySelectorAll('.tone').forEach(function (c) { c.classList.remove('on'); });
+        chip.classList.add('on');
+        selectedTone = chip.getAttribute('data-tone');
+      });
+    });
+
+    const generateBtn = document.getElementById('generate');
 
     generateBtn.addEventListener('click', async function () {
       const topic = document.getElementById('topic').value.trim();
-      const tone = document.getElementById('tone').value;
       const sample = document.getElementById('sample').value.trim();
 
       if (postsLeft <= 0) { showUpgrade(); document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' }); return; }
@@ -157,7 +266,7 @@ What almost made you quit something that later worked out?</div>
         const response = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ topic: topic, tone: tone, sample: sample })
+          body: JSON.stringify({ topic: topic, tone: selectedTone, sample: sample })
         });
         const data = await response.json();
 
@@ -166,9 +275,10 @@ What almost made you quit something that later worked out?</div>
         } else {
           postsLeft -= 1;
           localStorage.setItem('postsLeft', String(postsLeft));
-          document.getElementById('left').textContent = postsLeft;
+          renderLeft();
           document.getElementById('output').textContent = data.post;
           document.getElementById('result').style.display = 'block';
+          document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           if (postsLeft <= 0) { showUpgrade(); }
         }
       } catch (err) {
@@ -225,6 +335,14 @@ What almost made you quit something that later worked out?</div>
         alert('Network problem. Please try again.');
         btn.disabled = false;
       }
+    });
+
+    // Sign in popup (real login comes later)
+    document.getElementById('signinBtn').addEventListener('click', function () {
+      document.getElementById('modal').style.display = 'flex';
+    });
+    document.getElementById('closeModal').addEventListener('click', function () {
+      document.getElementById('modal').style.display = 'none';
     });
   </script>
 </body>
