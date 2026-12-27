@@ -4,39 +4,42 @@ const PLANS = {
   yearly: { amount: 149900, label: 'PostVoice Yearly' }
 };
 
-export default async function handler(req, res) {
-  // Keys are trimmed, so a stray space or new line from copy and paste does no harm.
-  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
-  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+// Simple per-visitor limit. It resets when the server restarts, so it is a basic guard only.
+const hits = new Map();
+function tooMany(ip, max, windowMs) {
+  const now = Date.now();
+  const list = (hits.get(ip) || []).filter(function (t) { return now - t < windowMs; });
+  list.push(now);
+  hits.set(ip, list);
+  return list.length > max;
+}
 
-  // Open /api/create-order in the browser to see a safe health report. It never shows the secret.
-  if (req.method === 'GET') {
-    const report = {
-      hasKeyId: Boolean(keyId),
-      hasKeySecret: Boolean(keySecret),
-      keyIdStart: keyId.slice(0, 9),
-      keySecretLength: keySecret.length
-    };
-    if (keyId && keySecret) {
-      try {
-        const auth = Buffer.from(keyId + ':' + keySecret).toString('base64');
-        const r = await fetch('https://api.razorpay.com/v1/orders?count=1', {
-          headers: { Authorization: 'Basic ' + auth }
-        });
-        const body = await r.json();
-        report.razorpayStatus = r.status;
-        report.razorpayMessage = (body && body.error && body.error.description) || 'ok';
-      } catch (e) {
-        report.razorpayMessage = 'Could not reach Razorpay';
-      }
-    }
-    return res.status(200).json(report);
+// Only allow requests that come from this same website.
+function sameSite(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch (e) {
+    return false;
   }
+}
 
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Use POST' });
   }
+  if (!sameSite(req)) {
+    return res.status(403).json({ error: 'Not allowed' });
+  }
 
+  const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  if (tooMany(ip, 10, 10 * 60 * 1000)) {
+    return res.status(429).json({ error: 'Too many tries. Please wait a few minutes.' });
+  }
+
+  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   if (!keyId || !keySecret) {
     return res.status(503).json({ error: 'Payments are not switched on yet' });
   }
