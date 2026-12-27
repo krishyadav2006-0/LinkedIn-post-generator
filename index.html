@@ -11,17 +11,26 @@
     header h1 { font-size: 2rem; margin-bottom: 8px; }
     header p { opacity: 0.9; max-width: 520px; margin: 0 auto; }
     main { max-width: 640px; margin: -24px auto 40px; padding: 0 16px; }
-    .card { background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 18px rgba(0,0,0,0.08); }
+    .card { background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 18px rgba(0,0,0,0.08); margin-bottom: 20px; }
     label { display: block; font-weight: 600; margin: 14px 0 6px; }
     input, textarea, select { width: 100%; padding: 12px; border: 1px solid #cfd6e4; border-radius: 8px; font-size: 1rem; font-family: inherit; }
     textarea { min-height: 110px; resize: vertical; }
     button { margin-top: 18px; width: 100%; padding: 14px; background: #0a66c2; color: #fff; border: 0; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
     button:hover { background: #084f97; }
     button:disabled { background: #8fb4dd; cursor: wait; }
+    button.secondary { background: #fff; color: #0a66c2; border: 2px solid #0a66c2; }
+    button.secondary:hover { background: #eaf2fb; }
     #result { display: none; margin-top: 22px; }
     #output { white-space: pre-wrap; background: #f4f6fb; border-radius: 8px; padding: 16px; margin-top: 8px; }
     .small { font-size: 0.85rem; color: #5b6477; margin-top: 10px; text-align: center; }
     footer { text-align: center; padding: 24px; color: #5b6477; font-size: 0.85rem; }
+    .example h2 { font-size: 1.1rem; margin-bottom: 12px; }
+    .example .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .example .box { flex: 1 1 240px; border-radius: 10px; padding: 14px; font-size: 0.92rem; white-space: pre-wrap; }
+    .example .before { background: #f1f1f1; }
+    .example .after { background: #eaf2fb; border: 1px solid #b9d3f0; }
+    .example .tag { display: block; font-weight: 700; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; color: #5b6477; }
+    .example .after .tag { color: #0a66c2; }
   </style>
 </head>
 <body>
@@ -31,6 +40,20 @@
   </header>
 
   <main>
+    <div class="card example">
+      <h2>Same idea, two posts</h2>
+      <div class="row">
+        <div class="box before"><span class="tag">Generic</span>I am excited to announce that I have started a new internship. Grateful for this opportunity. #blessed #internship</div>
+        <div class="box after"><span class="tag">With PostVoice</span>40 rejections.
+Then one email that said yes.
+
+I almost stopped at number 31.
+Glad I did not.
+
+What almost made you quit something that later worked out?</div>
+      </div>
+    </div>
+
     <div class="card">
       <label for="topic">What do you want to post about?</label>
       <textarea id="topic" placeholder="Example: I got my first internship offer after 40 rejections"></textarea>
@@ -52,6 +75,8 @@
         <strong>Your post</strong>
         <div id="output"></div>
         <button id="copy">Copy post</button>
+        <button id="share" class="secondary">Post on LinkedIn</button>
+        <p class="small">This copies your post and opens LinkedIn. Just paste it there.</p>
       </div>
     </div>
   </main>
@@ -105,6 +130,13 @@
       navigator.clipboard.writeText(document.getElementById('output').textContent);
       this.textContent = 'Copied!';
       setTimeout(() => { this.textContent = 'Copy post'; }, 1500);
+    });
+
+    document.getElementById('share').addEventListener('click', function () {
+      const text = document.getElementById('output').textContent;
+      navigator.clipboard.writeText(text).finally(function () {
+        window.open('https://www.linkedin.com/feed/?shareActive=true', '_blank');
+      });
     });
   </script>
 </body>
