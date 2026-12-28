@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://linkedin-post-generator.vercel.app/sitemap.xml
