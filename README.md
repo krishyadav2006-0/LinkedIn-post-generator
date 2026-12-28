@@ -1,26 +1,25 @@
 # PostVoice
 
-AI tool that writes LinkedIn posts in your own voice.
+An AI web app that turns a rough idea into a polished LinkedIn post in seconds.
 
-## What it does
-- Sign in, type an idea, pick a tone, and get a LinkedIn post.
-- Paste an old post and it copies your writing style.
-- 3 free posts per account, then a paid plan (monthly or yearly) through Razorpay.
+## Features
+- Pick a tone and generate a LinkedIn-ready post
+- LinkedIn-style feed preview
+- One-tap Copy and Post on LinkedIn buttons
+- 3 free posts, then an upgrade card (Monthly Rs 199 / Yearly Rs 1,499) with an email waitlist
 
-## How it is built
-- `index.html` is the whole page.
-- `api/generate.js` writes the post using the Gemini API and counts free posts.
-- `api/create-order.js` and `api/verify.js` handle Razorpay payments.
-- `api/_supabase.js` checks the signed-in user.
-- `api/waitlist.js` collects emails when payments are not switched on.
-- Accounts and plans are stored in Supabase.
+## How it works
+- `index.html` is the whole front end
+- `api/generate.js` calls the Gemini API to write the post
+- `api/waitlist.js` logs waitlist sign-ups to Vercel logs
 
-## Setup (Vercel environment variables, added inside the project)
-- `GEMINI_API_KEY`
-- `RAZORPAY_KEY_ID`
-- `RAZORPAY_KEY_SECRET`
-- `SUPABASE_SERVICE_ROLE_KEY`
+## Setup
+1. Get a free Gemini API key from Google AI Studio
+2. Deploy the repo on Vercel
+3. Add an environment variable named GEMINI_API_KEY with your key
+4. Redeploy
 
-Use Razorpay test keys while testing, and live keys for real payments.
-
-Built by Krish Yadav.
+## Roadmap
+- Razorpay payments
+- Real sign-in
+- Store waitlist emails in a database
