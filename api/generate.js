@@ -3,6 +3,12 @@ import { getUser, SUPABASE_URL, SERVICE_KEY } from './_supabase.js';
 
 const FREE_LIMIT = 1;
 
+// At most this many posts are written at the same moment on one server.
+// More than that gets a friendly "busy, try again" so nobody waits for nothing and the AI quota is protected.
+const MAX_IN_FLIGHT = 6;
+let inFlight = 0;
+const BUSY_MESSAGE = 'We are very busy right now. Please try again in a few seconds.';
+
 // Throwaway email domains cannot be used to collect free posts.
 const THROWAWAY = ['mailinator.com', 'guerrillamail.com', 'guerrillamail.net', '10minutemail.com', '10minutemail.net', 'tempmail.com', 'temp-mail.org', 'temp-mail.io', 'yopmail.com', 'trashmail.com', 'getnada.com', 'sharklasers.com', 'throwawaymail.com', 'maildrop.cc', 'dispostable.com', 'fakeinbox.com', 'mohmal.com', 'emailondeck.com', 'mintemail.com', 'moakt.com', 'tempail.com', 'burnermail.io', 'mailnesia.com', 'spamgourmet.com', 'tmail.ws', 'tempr.email', 'discard.email', 'inboxkitten.com', 'mail.tm', 'dropmail.me'];
 
@@ -12,6 +18,13 @@ function tooMany(key, max, windowMs) {
   const list = (hits.get(key) || []).filter(function (t) { return now - t < windowMs; });
   list.push(now);
   hits.set(key, list);
+  // Keep memory small on a long-running server.
+  if (hits.size > 5000) {
+    for (const k of hits.keys()) {
+      const l = (hits.get(k) || []).filter(function (t) { return now - t < windowMs; });
+      if (l.length === 0) hits.delete(k);
+    }
+  }
   return list.length > max;
 }
 
@@ -59,6 +72,12 @@ export default async function handler(req, res) {
   }
   if (!SERVICE_KEY) {
     return res.status(503).json({ error: 'Account storage is not connected yet' });
+  }
+
+  // Too many posts being written right now: ask the visitor to retry. No free post is used.
+  if (inFlight >= MAX_IN_FLIGHT) {
+    res.setHeader('Retry-After', '5');
+    return res.status(503).json({ error: BUSY_MESSAGE, code: 'busy' });
   }
 
   const domain = String(user.email || '').split('@')[1] || '';
@@ -148,40 +167,53 @@ export default async function handler(req, res) {
 
   const models = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
   let lastError = null;
+  const startedAt = Date.now();
 
-  for (const model of models) {
-    const controller = new AbortController();
-    const timer = setTimeout(function () { controller.abort(); }, 9000);
+  inFlight++;
+  try {
+    for (const model of models) {
+      // Stop trying more models when too much time has passed, so the page never hangs.
+      if (Date.now() - startedAt > 7000) break;
 
-    try {
-      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: 400, temperature: 0.8 }
-        }),
-        signal: controller.signal
-      });
+      const controller = new AbortController();
+      const timer = setTimeout(function () { controller.abort(); }, 9000);
 
-      const data = await response.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      try {
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { maxOutputTokens: 400, temperature: 0.8 }
+          }),
+          signal: controller.signal
+        });
 
-      if (text) {
-        clearTimeout(timer);
-        const left = isPro ? null : Math.max(0, FREE_LIMIT - (used + 1));
-        return res.status(200).json({ post: text.trim(), left: left });
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (text) {
+          clearTimeout(timer);
+          const left = isPro ? null : Math.max(0, FREE_LIMIT - (used + 1));
+          return res.status(200).json({ post: text.trim(), left: left });
+        }
+
+        lastError = { model: model, status: response.status };
+      } catch (err) {
+        lastError = { model: model };
       }
-
-      lastError = { model: model, status: response.status };
-    } catch (err) {
-      lastError = { model: model };
+      clearTimeout(timer);
     }
-    clearTimeout(timer);
+  } finally {
+    inFlight--;
   }
 
   await giveSlotBack();
   console.log('GENERATE_FAILED', JSON.stringify(lastError));
+  if (lastError && lastError.status === 429) {
+    res.setHeader('Retry-After', '10');
+    return res.status(503).json({ error: BUSY_MESSAGE, code: 'busy' });
+  }
   return res.status(502).json({ error: 'AI did not return a post' });
 }
