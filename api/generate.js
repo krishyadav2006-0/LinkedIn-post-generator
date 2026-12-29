@@ -4,11 +4,11 @@ import { getUser, SUPABASE_URL, SERVICE_KEY } from './_supabase.js';
 const FREE_LIMIT = 3;
 
 const hits = new Map();
-function tooMany(ip, max, windowMs) {
+function tooMany(key, max, windowMs) {
   const now = Date.now();
-  const list = (hits.get(ip) || []).filter(function (t) { return now - t < windowMs; });
+  const list = (hits.get(key) || []).filter(function (t) { return now - t < windowMs; });
   list.push(now);
-  hits.set(ip, list);
+  hits.set(key, list);
   return list.length > max;
 }
 
@@ -23,13 +23,14 @@ function sameSite(req) {
 }
 
 function db(path, options) {
-  return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({
-    headers: {
+  const opts = options || {};
+  return fetch(SUPABASE_URL + '/rest/v1/' + path, Object.assign({}, opts, {
+    headers: Object.assign({
       apikey: SERVICE_KEY,
       Authorization: 'Bearer ' + SERVICE_KEY,
       'Content-Type': 'application/json'
-    }
-  }, options || {}));
+    }, opts.headers || {})
+  }));
 }
 
 export default async function handler(req, res) {
@@ -41,13 +42,17 @@ export default async function handler(req, res) {
   }
 
   const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
-  if (tooMany(ip, 15, 10 * 60 * 1000)) {
+  if (tooMany('ip:' + ip, 15, 10 * 60 * 1000)) {
     return res.status(429).json({ error: 'Too many requests. Please wait a few minutes.' });
   }
 
   const user = await getUser(req);
   if (!user) {
     return res.status(401).json({ error: 'Please sign in first', code: 'signin' });
+  }
+  // Even paid users get a fair limit, so one account cannot burn the AI quota.
+  if (tooMany('user:' + user.id, 40, 60 * 60 * 1000)) {
+    return res.status(429).json({ error: 'You are writing very fast. Please try again in a few minutes.' });
   }
   if (!SERVICE_KEY) {
     return res.status(503).json({ error: 'Account storage is not connected yet' });
@@ -78,11 +83,45 @@ export default async function handler(req, res) {
     return res.status(402).json({ error: 'Free posts finished', code: 'limit' });
   }
 
+  // Reserve the free slot before writing. If two clicks arrive together, only one gets it.
+  let reserved = false;
+  if (!isPro) {
+    try {
+      const claim = await db('profiles?id=eq.' + user.id + '&free_used=eq.' + used, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ free_used: used + 1 })
+      });
+      if (!claim.ok) {
+        return res.status(500).json({ error: 'Could not check your plan' });
+      }
+      const claimed = await claim.json();
+      if (!Array.isArray(claimed) || claimed.length === 0) {
+        return res.status(409).json({ error: 'Please try again' });
+      }
+      reserved = true;
+    } catch (e) {
+      return res.status(500).json({ error: 'Could not check your plan' });
+    }
+  }
+
+  async function giveSlotBack() {
+    if (!reserved) return;
+    try {
+      await db('profiles?id=eq.' + user.id + '&free_used=eq.' + (used + 1), {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ free_used: used })
+      });
+    } catch (e) { /* nothing more to do */ }
+  }
+
   const allowedTones = ['friendly', 'professional', 'inspiring'];
   const safeTone = allowedTones.includes(tone) ? tone : 'friendly';
 
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
+    await giveSlotBack();
     return res.status(500).json({ error: 'Server is missing the API key' });
   }
 
@@ -121,21 +160,7 @@ export default async function handler(req, res) {
 
       if (text) {
         clearTimeout(timer);
-        let left = null;
-        if (!isPro) {
-          // Count this post. The filter makes sure two quick clicks cannot both use the same slot.
-          await db('profiles?id=eq.' + user.id + '&free_used=eq.' + used, {
-            method: 'PATCH',
-            headers: {
-              apikey: SERVICE_KEY,
-              Authorization: 'Bearer ' + SERVICE_KEY,
-              'Content-Type': 'application/json',
-              Prefer: 'return=minimal'
-            },
-            body: JSON.stringify({ free_used: used + 1 })
-          });
-          left = Math.max(0, FREE_LIMIT - (used + 1));
-        }
+        const left = isPro ? null : Math.max(0, FREE_LIMIT - (used + 1));
         return res.status(200).json({ post: text.trim(), left: left });
       }
 
@@ -146,6 +171,7 @@ export default async function handler(req, res) {
     clearTimeout(timer);
   }
 
+  await giveSlotBack();
   console.log('GENERATE_FAILED', JSON.stringify(lastError));
   return res.status(502).json({ error: 'AI did not return a post' });
 }
