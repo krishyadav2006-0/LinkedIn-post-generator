@@ -1,7 +1,10 @@
 // Writes a LinkedIn post. The visitor must be signed in, and free posts are counted on their account.
 import { getUser, SUPABASE_URL, SERVICE_KEY } from './_supabase.js';
 
-const FREE_LIMIT = 3;
+const FREE_LIMIT = 1;
+
+// Throwaway email domains cannot be used to collect free posts.
+const THROWAWAY = ['mailinator.com', 'guerrillamail.com', 'guerrillamail.net', '10minutemail.com', '10minutemail.net', 'tempmail.com', 'temp-mail.org', 'temp-mail.io', 'yopmail.com', 'trashmail.com', 'getnada.com', 'sharklasers.com', 'throwawaymail.com', 'maildrop.cc', 'dispostable.com', 'fakeinbox.com', 'mohmal.com', 'emailondeck.com', 'mintemail.com', 'moakt.com', 'tempail.com', 'burnermail.io', 'mailnesia.com', 'spamgourmet.com', 'tmail.ws', 'tempr.email', 'discard.email', 'inboxkitten.com', 'mail.tm', 'dropmail.me'];
 
 const hits = new Map();
 function tooMany(key, max, windowMs) {
@@ -58,6 +61,9 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Account storage is not connected yet' });
   }
 
+  const domain = String(user.email || '').split('@')[1] || '';
+  const blockedDomain = THROWAWAY.includes(domain.toLowerCase());
+
   const { topic, tone, sample } = req.body || {};
   if (!topic || typeof topic !== 'string') {
     return res.status(400).json({ error: 'Topic is required' });
@@ -77,6 +83,10 @@ export default async function handler(req, res) {
     isPro = row.pro_until ? new Date(row.pro_until).getTime() > Date.now() : false;
   } catch (e) {
     return res.status(500).json({ error: 'Could not check your plan' });
+  }
+
+  if (!isPro && blockedDomain) {
+    return res.status(403).json({ error: 'Please sign up with a regular email address.' });
   }
 
   if (!isPro && used >= FREE_LIMIT) {
