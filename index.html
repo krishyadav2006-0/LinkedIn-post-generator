@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PostVoice - AI LinkedIn Post Generator That Writes In Your Own Voice</title>
-  <meta name="description" content="PostVoice is a free AI LinkedIn post generator. Type an idea, pick a tone, paste an old post, and get a LinkedIn post that sounds like you. 3 free posts.">
+  <meta name="description" content="PostVoice is a free AI LinkedIn post generator. Type an idea, pick a tone, paste an old post, and get a LinkedIn post that sounds like you. 1 free post.">
   <meta name="keywords" content="LinkedIn post generator, AI LinkedIn post writer, write LinkedIn posts, LinkedIn content, PostVoice">
   <meta name="author" content="Krish Yadav">
   <meta name="robots" content="index, follow">
@@ -12,10 +12,10 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PostVoice">
   <meta property="og:title" content="PostVoice - LinkedIn posts in your own voice">
-  <meta property="og:description" content="Type an idea. Get a LinkedIn post that sounds like you wrote it on your best day. 3 free posts.">
+  <meta property="og:description" content="Type an idea. Get a LinkedIn post that sounds like you wrote it on your best day. 1 free post.">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="PostVoice - LinkedIn posts in your own voice">
-  <meta name="twitter:description" content="Type an idea. Get a LinkedIn post that sounds like you wrote it on your best day. 3 free posts.">
+  <meta name="twitter:description" content="Type an idea. Get a LinkedIn post that sounds like you wrote it on your best day. 1 free post.">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -26,7 +26,7 @@
     "description": "AI tool that writes LinkedIn posts in your own voice.",
     "creator": { "@type": "Person", "name": "Krish Yadav" },
     "offers": [
-      { "@type": "Offer", "price": "0", "priceCurrency": "INR", "description": "3 free posts" },
+      { "@type": "Offer", "price": "0", "priceCurrency": "INR", "description": "1 free post" },
       { "@type": "Offer", "price": "199", "priceCurrency": "INR", "description": "Monthly, unlimited posts" },
       { "@type": "Offer", "price": "1499", "priceCurrency": "INR", "description": "Yearly, unlimited posts" }
     ]
@@ -178,7 +178,7 @@
       <p class="eyebrow">AI LinkedIn post writer</p>
       <h1>Write LinkedIn posts that sound like you.</h1>
       <p class="lead">Type a rough idea, pick a tone, and get a post that reads like you wrote it on your best day. Paste an old post and it learns your style.</p>
-      <span class="pill" id="pill"><b>3</b> free posts, no card needed</span>
+      <span class="pill" id="pill"><b>1</b> free post, no card needed</span>
     </section>
 
     <section class="card compare">
@@ -210,7 +210,7 @@ What almost made you quit something that later worked out?</div>
       <textarea id="sample" placeholder="This helps the tool copy your writing style"></textarea>
 
       <button class="main" id="generate">Write my post</button>
-      <p class="small" id="leftLine">Sign in to get 3 free posts</p>
+      <p class="small" id="leftLine">Sign in to get 1 free post</p>
 
       <div id="result">
         <label>Your post, as it will look on LinkedIn</label>
@@ -231,7 +231,7 @@ What almost made you quit something that later worked out?</div>
     </section>
 
     <section class="card" id="upgrade">
-      <h2>You have used your 3 free posts</h2>
+      <h2>You have used your free post</h2>
       <p class="sub">Go unlimited and keep your posting streak alive.</p>
 
       <div class="plans">
@@ -278,7 +278,7 @@ What almost made you quit something that later worked out?</div>
       <h2 class="section">Questions</h2>
       <details>
         <summary>Is it really free?</summary>
-        <p>You get 3 free posts after creating an account. After that, unlimited posts cost &#8377;199 a month or &#8377;1,499 a year.</p>
+        <p>You get 1 free post after creating an account. After that, unlimited posts cost &#8377;199 a month or &#8377;1,499 a year.</p>
       </details>
       <details>
         <summary>Does it post to LinkedIn for me?</summary>
@@ -323,7 +323,7 @@ What almost made you quit something that later worked out?</div>
   <script>
     var SUPABASE_URL = 'https://mytlebvgevjsowfvtjxx.supabase.co';
     var SUPABASE_KEY = 'sb_publishable_tS0vcTHUSrD2ko1dXAeWPw_40KFBRvo';
-    var FREE_LIMIT = 3;
+    var FREE_LIMIT = 1;
     var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     var selectedTone = 'friendly';
@@ -342,17 +342,18 @@ What almost made you quit something that later worked out?</div>
       var upgrade = document.getElementById('upgrade');
 
       if (!session) {
-        pill.innerHTML = '<b>3</b> free posts, no card needed';
-        leftLine.textContent = 'Sign in to get 3 free posts';
+        pill.innerHTML = '<b>1</b> free post, no card needed';
+        leftLine.textContent = 'Sign in to get 1 free post';
         upgrade.style.display = 'none';
       } else if (isPro()) {
         pill.innerHTML = '<b>Pro</b> unlimited posts';
         leftLine.textContent = 'Pro plan: unlimited posts';
         upgrade.style.display = 'none';
       } else {
-        pill.innerHTML = '<b>' + freeLeft() + '</b> free posts left';
-        leftLine.textContent = 'Free plan: ' + freeLeft() + ' posts left';
-        upgrade.style.display = freeLeft() <= 0 ? 'block' : 'none';
+        var n = freeLeft();
+        pill.innerHTML = '<b>' + n + '</b> free ' + (n === 1 ? 'post' : 'posts') + ' left';
+        leftLine.textContent = 'Free plan: ' + n + (n === 1 ? ' post left' : ' posts left');
+        upgrade.style.display = n <= 0 ? 'block' : 'none';
       }
       document.getElementById('who').textContent = session ? session.user.email : '';
       document.getElementById('signinBtn').textContent = session ? 'Sign out' : 'Sign in';
@@ -455,7 +456,7 @@ What almost made you quit something that later worked out?</div>
 
       if (!session) {
         openModal(true);
-        setMsg('Create a free account to get your 3 free posts.', true);
+        setMsg('Create a free account to get your free post.', true);
         return;
       }
       if (!isPro() && freeLeft() <= 0) {
