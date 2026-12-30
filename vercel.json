@@ -1,5 +1,15 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [
+        { "type": "host", "value": "linkedin-post-generator-.+-krish-projects6\\.vercel\\.app" }
+      ],
+      "destination": "https://linkedin-post-generator.vercel.app/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     { "source": "/favicon.ico", "destination": "/favicon.svg" }
   ],
