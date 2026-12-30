@@ -1,25 +1,23 @@
 # PostVoice
 
-An AI web app that turns a rough idea into a polished LinkedIn post in seconds.
+An AI web app that turns a rough idea into a LinkedIn post that sounds like you.
 
-## Features
-- Pick a tone and generate a LinkedIn-ready post
-- LinkedIn-style feed preview
-- One-tap Copy and Post on LinkedIn buttons
-- 3 free posts, then an upgrade card (Monthly Rs 199 / Yearly Rs 1,499) with an email waitlist
+Live site: https://linkedin-post-generator.vercel.app/
 
-## How it works
+## What it does
+- Sign in, type an idea, pick a tone, and get a LinkedIn post
+- Paste an old post and it copies your writing style
+- 1 free post per account, then a paid plan: Monthly Rs 199 or Yearly Rs 1,499, paid once through Razorpay
+
+## How it is built
 - `index.html` is the whole front end
-- `api/generate.js` calls the Gemini API to write the post
-- `api/waitlist.js` logs waitlist sign-ups to Vercel logs
+- `api/generate.js` writes the post with the Gemini API, counts free posts and limits load
+- `api/create-order.js` and `api/verify.js` take payment through Razorpay
+- `api/razorpay-webhook.js` switches a plan on after payment and off after a full refund
+- Supabase handles accounts and plans, and Vercel hosts everything
 
 ## Setup
-1. Get a free Gemini API key from Google AI Studio
-2. Deploy the repo on Vercel
-3. Add an environment variable named GEMINI_API_KEY with your key
-4. Redeploy
-
-## Roadmap
-- Razorpay payments
-- Real sign-in
-- Store waitlist emails in a database
+Add these environment variables on Vercel, then redeploy:
+- `GEMINI_API_KEY`
+- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`
+- `SUPABASE_SERVICE_ROLE_KEY`
