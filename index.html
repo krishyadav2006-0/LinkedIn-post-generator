@@ -8,7 +8,7 @@
   <meta name="keywords" content="LinkedIn post generator, AI LinkedIn post writer, write LinkedIn posts, LinkedIn content, PostVoice">
   <meta name="author" content="Krish Yadav">
   <meta name="robots" content="index, follow">
-  <meta name="theme-color" content="#2436d9">
+  <meta name="theme-color" content="#ffffff">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="PostVoice">
   <meta property="og:title" content="PostVoice - LinkedIn posts in your own voice">
@@ -38,115 +38,125 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { --blue:#2436d9; --deep:#1a27a8; --ink:#14173a; --muted:#565b7e; --mist:#f1f3fc; --line:#dde1f3; --sun:#ffd43d; --err:#b3261e; --ok:#0b7a4b; }
+    :root { --blue:#2436d9; --deep:#1a27a8; --ink:#12152f; --muted:#5a5f7d; --mist:#f4f5fb; --line:#e3e5f0; --err:#b3261e; --ok:#0b7a4b; }
     * { box-sizing:border-box; margin:0; padding:0; }
     html { scroll-behavior:smooth; }
-    body { font-family:Figtree,system-ui,sans-serif; background:#fff; color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
+    body { font-family:Figtree,system-ui,sans-serif; background:var(--mist); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
     h1,h2,h3,.logo,.price { font-family:"Bricolage Grotesque",Figtree,system-ui,sans-serif; }
     a { color:var(--blue); }
-    :focus-visible { outline:3px solid var(--sun); outline-offset:2px; }
-    .container { max-width:720px; margin:0 auto; padding:0 20px; }
+    :focus-visible { outline:3px solid rgba(36,54,217,.45); outline-offset:2px; }
+    .container { max-width:1080px; margin:0 auto; padding:0 18px; }
+    .narrow { max-width:720px; margin:0 auto; }
 
-    header.top { background:var(--blue); color:#fff; }
-    .bar { display:flex; align-items:center; justify-content:space-between; height:68px; gap:12px; }
-    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.25rem; }
-    .mark { display:flex; align-items:center; gap:3px; height:24px; }
-    .mark i { width:4px; border-radius:4px; background:var(--sun); height:10px; }
-    .mark i:nth-child(2) { height:24px; } .mark i:nth-child(3) { height:16px; }
+    header.top { background:#fff; border-bottom:1px solid var(--line); }
+    .bar { display:flex; align-items:center; justify-content:space-between; height:64px; gap:12px; }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.2rem; }
+    .mark { display:flex; align-items:center; justify-content:center; gap:3px; width:32px; height:32px; border-radius:9px; background:var(--blue); }
+    .mark i { width:3px; border-radius:3px; background:#fff; height:8px; }
+    .mark i:nth-child(2) { height:18px; } .mark i:nth-child(3) { height:12px; }
     .navright { display:flex; align-items:center; gap:12px; min-width:0; }
-    #who { font-size:.85rem; opacity:.8; max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .signin { background:transparent; border:1.5px solid rgba(255,255,255,.55); color:#fff; padding:8px 18px; border-radius:99px; font:600 .92rem Figtree,sans-serif; cursor:pointer; white-space:nowrap; }
-    .signin:hover { background:#fff; color:var(--blue); }
+    #who { font-size:.85rem; color:var(--muted); max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .signin { background:#fff; border:1px solid var(--line); color:var(--ink); padding:8px 18px; border-radius:10px; font:600 .92rem Figtree,sans-serif; cursor:pointer; white-space:nowrap; }
+    .signin:hover { border-color:var(--blue); color:var(--blue); }
 
-    .hero { background:var(--blue); color:#fff; padding:32px 0 104px; text-align:center; }
-    .hero h1 { font-size:clamp(2.5rem,10vw,4.2rem); line-height:1; letter-spacing:-.035em; font-weight:800; text-wrap:balance; }
-    .wave { display:flex; justify-content:center; align-items:center; gap:5px; height:48px; margin:22px 0 14px; }
-    .wave i { width:5px; border-radius:5px; background:var(--sun); height:calc(var(--h) * 1px); transform-origin:center; }
-    .wave.live i { animation:talk .7s ease-in-out infinite alternate; animation-delay:calc(var(--h) * -37ms); }
-    @keyframes talk { from { transform:scaleY(.3); } to { transform:scaleY(1.15); } }
-    @media (prefers-reduced-motion:reduce) { .wave.live i { animation:none; } html { scroll-behavior:auto; } }
-    .lead { max-width:500px; margin:0 auto; font-size:1.08rem; color:#dfe3ff; }
-    .pill { display:inline-block; margin-top:18px; font-size:.95rem; color:#fff; }
-    .pill b { color:var(--sun); }
+    .hero { padding:40px 0 28px; text-align:center; }
+    .hero h1 { font-size:clamp(2.1rem,7vw,3.4rem); line-height:1.08; letter-spacing:-.03em; font-weight:800; text-wrap:balance; }
+    .lead { max-width:560px; margin:14px auto 0; font-size:1.05rem; color:var(--muted); }
+    .pill { display:inline-block; margin-top:16px; font-size:.88rem; font-weight:600; background:#fff; border:1px solid var(--line); border-radius:99px; padding:5px 14px; }
+    .pill b { color:var(--blue); }
 
-    .composer { position:relative; margin-top:-72px; background:#fff; border-radius:24px; padding:24px 20px; border:1px solid var(--line); box-shadow:0 24px 60px -24px rgba(20,23,58,.35); }
-    label { display:block; font-weight:700; margin:20px 0 8px; font-size:.95rem; }
-    label:first-child { margin-top:0; }
-    textarea,input { width:100%; padding:14px 16px; border-radius:14px; border:1.5px solid transparent; background:var(--mist); color:var(--ink); font:400 1rem Figtree,sans-serif; outline:none; }
-    textarea:focus,input:focus { border-color:var(--blue); background:#fff; }
+    .studio { display:grid; gap:18px; align-items:start; }
+    @media (min-width:900px) { .studio { grid-template-columns:1fr 1fr; } .side { position:sticky; top:18px; } }
+    .card { background:#fff; border-radius:18px; padding:22px 18px; border:1px solid var(--line); box-shadow:0 12px 32px -24px rgba(18,21,47,.35); }
+    label,.lbl { display:block; font-weight:700; margin:18px 0 8px; font-size:.9rem; }
+    label:first-child,.lbl:first-child { margin-top:0; }
+    textarea,input[type=email],input[type=password] { width:100%; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:400 1rem Figtree,sans-serif; outline:none; }
+    textarea:focus,input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(36,54,217,.12); }
     textarea { min-height:104px; resize:vertical; }
     #sample { min-height:80px; }
-    .tones { display:flex; background:var(--mist); border-radius:99px; padding:4px; }
-    .tone { flex:1; padding:10px 4px; border:0; border-radius:99px; background:transparent; color:var(--muted); cursor:pointer; font:600 .9rem Figtree,sans-serif; }
-    .tone.on { background:var(--ink); color:#fff; }
-    button.main { margin-top:20px; width:100%; padding:16px; border:0; border-radius:99px; cursor:pointer; font:700 1.05rem Figtree,sans-serif; color:var(--ink); background:var(--sun); }
-    button.main:hover { filter:brightness(.95); }
+    .tones { display:flex; background:var(--mist); border-radius:12px; padding:4px; gap:4px; }
+    .tone { flex:1; min-width:0; padding:9px 4px; border:0; border-radius:9px; background:transparent; color:var(--muted); cursor:pointer; font:600 .85rem Figtree,sans-serif; }
+    .tone.on { background:#fff; color:var(--blue); box-shadow:0 1px 4px rgba(18,21,47,.14); }
+    .check { display:flex; align-items:center; gap:10px; margin-top:18px; font-size:.92rem; font-weight:600; }
+    .check input { width:18px; height:18px; accent-color:var(--blue); }
+    button.main { margin-top:20px; width:100%; padding:15px; border:0; border-radius:12px; cursor:pointer; font:700 1.02rem Figtree,sans-serif; color:#fff; background:var(--blue); }
+    button.main:hover { background:var(--deep); }
     button.main:disabled { opacity:.65; cursor:wait; }
-    button.ghost { margin-top:12px; width:100%; padding:12px; border-radius:99px; background:#fff; color:var(--ink); border:1.5px solid var(--line); font:600 .95rem Figtree,sans-serif; cursor:pointer; }
+    button.ghost { margin-top:12px; width:100%; padding:11px; border-radius:12px; background:#fff; color:var(--ink); border:1px solid var(--line); font:600 .92rem Figtree,sans-serif; cursor:pointer; }
     button.ghost:hover { border-color:var(--blue); color:var(--blue); }
-    .small { font-size:.85rem; color:var(--muted); margin-top:12px; text-align:center; }
+    .small { font-size:.84rem; color:var(--muted); margin-top:12px; text-align:center; }
 
-    #result { display:none; margin-top:26px; }
-    .feed { border:1px solid var(--line); border-radius:16px; padding:16px; }
+    #empty { text-align:center; color:var(--muted); padding:28px 8px; }
+    #empty b { display:block; color:var(--ink); font-size:1.05rem; margin-bottom:6px; }
+    .skel { height:10px; border-radius:6px; background:var(--mist); margin:10px 0; }
+    #result { display:none; }
+    .feed { border:1px solid var(--line); border-radius:14px; padding:16px; }
     .feed .who { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
     .avatar { width:44px; height:44px; border-radius:50%; background:var(--blue); display:grid; place-items:center; color:#fff; font-weight:700; }
     .feed .n { font-weight:700; line-height:1.2; } .feed .s { font-size:.78rem; color:var(--muted); }
-    #output { white-space:pre-wrap; }
-    .feed .bar2 { display:flex; justify-content:space-around; margin-top:14px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; font-weight:600; }
-    .actions { display:flex; gap:10px; flex-wrap:wrap; } .actions button { flex:1 1 160px; }
+    #output { white-space:pre-wrap; overflow-wrap:anywhere; }
+    .feed .bar2 { display:flex; justify-content:space-around; margin-top:14px; padding-top:10px; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; font-weight:600; }
+    .actions { display:flex; gap:10px; flex-wrap:wrap; } .actions button { flex:1 1 150px; }
+    #fold { margin-top:12px; font-size:.85rem; background:var(--mist); border-radius:10px; padding:10px 12px; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; }
+    #fold b { display:block; color:var(--ink); }
 
-    section.plain { padding:56px 0 0; }
-    h2.section { font-size:1.75rem; line-height:1.15; letter-spacing:-.025em; margin-bottom:20px; }
+    #refer { margin-top:18px; display:none; }
+    #refer h3 { font-size:1.15rem; }
+    #refer p { color:var(--muted); font-size:.92rem; margin-top:4px; }
+    #refLink { margin-top:12px; font-size:.85rem; background:var(--mist); border-radius:10px; padding:10px 12px; overflow-wrap:anywhere; }
+
+    section.plain { padding:52px 0 0; }
+    h2.section { font-size:1.6rem; line-height:1.15; letter-spacing:-.02em; margin-bottom:18px; }
     .row { display:flex; gap:14px; flex-wrap:wrap; }
-    .box { flex:1 1 260px; border-radius:20px; padding:20px; white-space:pre-wrap; }
-    .box.before { background:var(--mist); color:var(--muted); align-self:flex-start; }
+    .box { flex:1 1 260px; border-radius:16px; padding:20px; white-space:pre-wrap; }
+    .box.before { background:#fff; border:1px solid var(--line); color:var(--muted); align-self:flex-start; }
     .box.after { background:var(--ink); color:#fff; }
-    .tag { display:block; font-size:.85rem; font-weight:700; margin-bottom:10px; }
-    .after .tag { color:var(--sun); }
+    .tag { display:block; font-size:.82rem; font-weight:700; margin-bottom:10px; }
+    .after .tag { color:#aeb8ff; }
 
     .steps { list-style:none; counter-reset:s; }
-    .steps li { counter-increment:s; display:grid; grid-template-columns:52px 1fr; padding:16px 0; border-top:1px solid var(--line); }
-    .steps li::before { content:counter(s); font:800 2rem/1 "Bricolage Grotesque",sans-serif; color:var(--blue); }
-    .steps h3 { font-size:1.1rem; line-height:1.3; } .steps p { color:var(--muted); }
+    .steps li { counter-increment:s; display:grid; grid-template-columns:48px 1fr; padding:16px 0; border-top:1px solid var(--line); }
+    .steps li::before { content:counter(s); font:800 1.6rem/1.2 "Bricolage Grotesque",sans-serif; color:var(--blue); }
+    .steps h3 { font-size:1.05rem; line-height:1.3; } .steps p { color:var(--muted); }
 
     details { border-top:1px solid var(--line); padding:16px 0; }
     summary { cursor:pointer; font-weight:700; }
     details p { color:var(--muted); margin-top:8px; }
 
-    #upgrade { display:none; margin-top:24px; background:var(--mist); border-radius:24px; padding:24px 20px; }
-    #upgrade h2 { font-size:1.6rem; line-height:1.15; }
-    #upgrade .sub { color:var(--muted); margin:6px 0 20px; }
+    #upgrade { display:none; margin:24px auto 0; background:#fff; border:2px solid var(--blue); border-radius:18px; padding:24px 18px; }
+    #upgrade h2 { font-size:1.5rem; line-height:1.15; }
+    #upgrade .sub { color:var(--muted); margin:6px 0 22px; }
     .plans { display:flex; gap:12px; flex-wrap:wrap; }
-    .plan { flex:1 1 200px; border:2px solid transparent; border-radius:18px; padding:18px; text-align:center; cursor:pointer; background:#fff; position:relative; }
-    .plan.selected { border-color:var(--blue); }
-    .plan .name { font-weight:700; color:var(--muted); } .plan .price { font-size:2.2rem; font-weight:800; } .plan .note { font-size:.85rem; color:var(--muted); }
-    .plan .badge { position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--sun); font-size:.75rem; font-weight:700; padding:2px 12px; border-radius:99px; white-space:nowrap; }
+    .plan { flex:1 1 200px; border:2px solid var(--line); border-radius:14px; padding:18px; text-align:center; cursor:pointer; background:#fff; position:relative; }
+    .plan.selected { border-color:var(--blue); background:#f7f8ff; }
+    .plan .name { font-weight:700; color:var(--muted); } .plan .price { font-size:2.1rem; font-weight:800; } .plan .note { font-size:.85rem; color:var(--muted); }
+    .plan .badge { position:absolute; top:-11px; left:50%; transform:translateX(-50%); background:var(--blue); color:#fff; font-size:.72rem; font-weight:700; padding:2px 12px; border-radius:99px; white-space:nowrap; }
     #upgrade ul { margin:18px 0 0 20px; }
     #waitBox { display:none; margin-top:8px; }
     #waitlistDone { display:none; text-align:center; margin-top:16px; font-weight:600; color:var(--ok); }
 
-    #modal { display:none; position:fixed; inset:0; z-index:10; background:rgba(20,23,58,.6); align-items:center; justify-content:center; padding:20px; overflow:auto; }
-    #modal .sheet { background:#fff; border-radius:24px; padding:26px; max-width:400px; width:100%; margin:auto; }
-    #modal h3 { font-size:1.5rem; margin-bottom:4px; text-align:center; }
+    #modal { display:none; position:fixed; inset:0; z-index:10; background:rgba(18,21,47,.6); align-items:center; justify-content:center; padding:20px; overflow:auto; }
+    #modal .sheet { background:#fff; border-radius:18px; padding:26px; max-width:400px; width:100%; margin:auto; }
+    #modal h3 { font-size:1.45rem; margin-bottom:4px; text-align:center; }
     #modal .hint { color:var(--muted); font-size:.92rem; text-align:center; margin-bottom:12px; }
     #authMsg { min-height:1.3em; margin-top:12px; font-size:.9rem; text-align:center; color:var(--err); }
     #authMsg.ok { color:var(--ok); }
     #switchAuth { background:none; border:0; color:var(--blue); cursor:pointer; font:600 .92rem Figtree,sans-serif; margin-top:14px; width:100%; }
 
-    .chips { display:flex; gap:8px; overflow-x:auto; margin-top:10px; }
-    .chip { flex:none; border:1.5px solid var(--line); background:#fff; color:var(--muted); border-radius:99px; padding:6px 14px; font:500 .85rem Figtree,sans-serif; cursor:pointer; }
-    #formMsg { color:var(--err); font-size:.9rem; text-align:center; margin-top:10px; min-height:1.3em; }
+    .chips { display:flex; gap:8px; overflow-x:auto; margin-top:10px; padding-bottom:2px; }
+    .chip { flex:none; border:1px solid var(--line); background:#fff; color:var(--muted); border-radius:99px; padding:6px 13px; font:500 .83rem Figtree,sans-serif; cursor:pointer; }
+    #formMsg { color:var(--err); font-size:.9rem; text-align:center; margin-top:8px; min-height:1.3em; }
     #hooks { margin-bottom:16px; }
-    .hook { display:block; width:100%; text-align:left; margin-top:8px; padding:12px 14px; border-radius:14px; border:2px solid transparent; background:var(--mist); color:var(--ink); font:500 .95rem Figtree,sans-serif; cursor:pointer; }
-    .hook.on { border-color:var(--blue); background:#fff; }
+    .hook { display:block; width:100%; text-align:left; margin-top:8px; padding:11px 13px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:500 .92rem Figtree,sans-serif; cursor:pointer; }
+    .hook.on { border-color:var(--blue); background:#f7f8ff; box-shadow:0 0 0 1px var(--blue); }
     #history { display:none; }
     .past { border-top:1px solid var(--line); padding:14px 0; }
     .past p { white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     .past button, .link { background:none; border:0; color:var(--blue); font:600 .9rem Figtree,sans-serif; cursor:pointer; margin:8px 16px 0 0; }
     #forgot { display:block; margin:10px 0 0 auto; }
 
-    footer { text-align:center; margin-top:56px; padding:32px 0 36px; background:var(--ink); color:#aab0dd; font-size:.88rem; }
-    footer .links { margin-bottom:10px; } footer a { color:#fff; text-decoration:none; margin:0 8px; }
+    footer { text-align:center; margin-top:56px; padding:28px 18px 34px; border-top:1px solid var(--line); background:#fff; color:var(--muted); font-size:.88rem; }
+    footer .links { margin-bottom:10px; } footer a { color:var(--ink); text-decoration:none; margin:0 8px; }
   </style>
 </head>
 <body>
@@ -163,15 +173,15 @@
   <div class="hero">
     <div class="container">
       <h1>LinkedIn posts that sound like you.</h1>
-      <div class="wave" id="wave" aria-hidden="true"><i style="--h:8"></i><i style="--h:14"></i><i style="--h:22"></i><i style="--h:12"></i><i style="--h:30"></i><i style="--h:42"></i><i style="--h:26"></i><i style="--h:16"></i><i style="--h:34"></i><i style="--h:46"></i><i style="--h:28"></i><i style="--h:18"></i><i style="--h:38"></i><i style="--h:24"></i><i style="--h:12"></i><i style="--h:32"></i><i style="--h:20"></i><i style="--h:10"></i><i style="--h:26"></i><i style="--h:14"></i><i style="--h:8"></i></div>
-      <p class="lead">Type a rough idea, pick a tone, and get a post you would actually say. Paste an old post and it follows your style.</p>
+      <p class="lead">Type a rough idea in your own words. Get three opening lines and a finished post in English, Hinglish or Hindi.</p>
       <span class="pill" id="pill"><b>1</b> free post, no card needed</span>
     </div>
   </div>
 
   <main class="container">
 
-    <section class="composer" id="formCard">
+    <div class="studio">
+    <section class="card" id="formCard">
       <label for="topic">What do you want to post about?</label>
       <textarea id="topic" placeholder="Example: I got my first internship offer after 40 rejections"></textarea>
       <div class="chips">
@@ -180,19 +190,35 @@
         <button type="button" class="chip" data-idea="I completed a course on ...">A new certificate</button>
       </div>
 
-      <label>Language</label>
+      <span class="lbl">Language</span>
       <div class="tones" id="langs">
         <button type="button" class="tone on" data-lang="english">English</button>
         <button type="button" class="tone" data-lang="hinglish">Hinglish</button>
         <button type="button" class="tone" data-lang="hindi">हिंदी</button>
       </div>
 
-      <label>Tone</label>
+      <span class="lbl">Tone</span>
       <div class="tones" id="tones">
         <button type="button" class="tone on" data-tone="friendly">Friendly</button>
         <button type="button" class="tone" data-tone="professional">Professional</button>
         <button type="button" class="tone" data-tone="inspiring">Inspiring</button>
       </div>
+
+      <span class="lbl">Post style</span>
+      <div class="tones" id="styles">
+        <button type="button" class="tone on" data-style="story">Story</button>
+        <button type="button" class="tone" data-style="tips">Tips list</button>
+        <button type="button" class="tone" data-style="opinion">Opinion</button>
+      </div>
+
+      <span class="lbl">Length</span>
+      <div class="tones" id="lengths">
+        <button type="button" class="tone" data-length="short">Short</button>
+        <button type="button" class="tone on" data-length="medium">Medium</button>
+        <button type="button" class="tone" data-length="long">Long</button>
+      </div>
+
+      <label class="check"><input type="checkbox" id="emoji"> Add a few emojis</label>
 
       <label for="sample">Paste one of your old posts (optional)</label>
       <textarea id="sample" placeholder="This helps the tool copy your writing style"></textarea>
@@ -200,10 +226,18 @@
       <button class="main" id="generate">Write my post</button>
       <p class="small" id="leftLine">Sign in to get 1 free post</p>
       <p id="formMsg" role="status"></p>
+    </section>
 
+    <div class="side">
+    <section class="card">
+      <div id="empty">
+        <b>Your post will appear here</b>
+        You get three opening lines to choose from. Edit anything before you copy it.
+        <div style="margin-top:20px"><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:40%"></div></div>
+      </div>
       <div id="result">
-        <div id="hooks"><label>Pick your opening line</label><div id="hookList"></div></div>
-        <label>Your post. Tap the text to edit it.</label>
+        <div id="hooks"><span class="lbl">Pick your opening line</span><div id="hookList"></div></div>
+        <span class="lbl">Your post. Tap the text to edit it.</span>
         <div class="feed">
           <div class="who">
             <div class="avatar">Y</div>
@@ -213,6 +247,7 @@
           <div class="bar2"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </div>
         <p class="small" id="count"></p>
+        <div id="fold"></div>
         <div class="actions">
           <button class="ghost" id="copy">Copy post</button>
           <button class="ghost" id="share">Post on LinkedIn</button>
@@ -221,6 +256,20 @@
       </div>
     </section>
 
+    <section class="card" id="refer">
+      <h3>Invite a friend, get a free post</h3>
+      <p>When your friend creates an account with your link and writes their first post, you get 1 more free post. Up to 5.</p>
+      <div id="refLink"></div>
+      <div class="actions">
+        <button type="button" class="ghost" id="refCopy">Copy link</button>
+        <button type="button" class="ghost" id="refShare">Share on WhatsApp</button>
+      </div>
+    </section>
+    </div>
+    </div>
+
+    <div class="narrow">
+
     <section class="plain" id="history">
       <h2 class="section">Your past posts</h2>
       <p class="small" style="text-align:left">Saved only in this browser.</p>
@@ -228,7 +277,7 @@
     </section>
 
     <section id="upgrade">
-      <h2>You have used your free post</h2>
+      <h2>You have used your free posts</h2>
       <p class="sub">Go unlimited and keep your posting streak alive.</p>
 
       <div class="plans">
@@ -289,7 +338,7 @@ What almost made you quit something that later worked out?</div>
       <h2 class="section">Questions</h2>
       <details>
         <summary>Is it really free?</summary>
-        <p>You get 1 free post after creating an account. After that, unlimited posts cost &#8377;199 a month or &#8377;1,499 a year.</p>
+        <p>You get 1 free post after creating an account, and 1 more for each friend you invite who writes a post (up to 5). After that, unlimited posts cost &#8377;199 a month or &#8377;1,499 a year.</p>
       </details>
       <details>
         <summary>Does it post to LinkedIn for me?</summary>
@@ -304,6 +353,7 @@ What almost made you quit something that later worked out?</div>
         <p>Payments are handled by Razorpay with UPI, cards and netbanking. It is a one-time payment with no auto-renewal.</p>
       </details>
     </section>
+    </div>
   </main>
 
   <footer>
@@ -347,9 +397,24 @@ What almost made you quit something that later worked out?</div>
     var selectedLang = 'english';
     var recovering = false;
     var body = '';
+    var bonusPosts = 0;
+    var refCode = '';
+    var selectedStyle = 'story';
+    var selectedLength = 'medium';
+
+    function store(k, v) { try { if (v === undefined) { return localStorage.getItem(k) || ''; } localStorage.setItem(k, v); } catch (e) { /* storage is off */ } return ''; }
+
+    // Remember who invited this visitor, and count one visit per browser per day.
+    var invite = new URLSearchParams(location.search).get('ref');
+    if (invite && /^[a-f0-9]{10}$/.test(invite)) { store('pv_ref', invite); }
+    var today = new Date().toISOString().slice(0, 10);
+    if (store('pv_seen') !== today) {
+      store('pv_seen', today);
+      fetch('/api/visit', { method: 'POST' }).catch(function () {});
+    }
 
     function isPro() { return Boolean(session) && proUntil > Date.now(); }
-    function freeLeft() { return Math.max(0, FREE_LIMIT - freeUsed); }
+    function freeLeft() { return Math.max(0, FREE_LIMIT + bonusPosts - freeUsed); }
 
     function renderAll() {
       var pill = document.getElementById('pill');
@@ -372,17 +437,24 @@ What almost made you quit something that later worked out?</div>
       }
       document.getElementById('who').textContent = session ? session.user.email : '';
       document.getElementById('signinBtn').textContent = session ? 'Sign out' : 'Sign in';
+      var refer = document.getElementById('refer');
+      refer.style.display = session && refCode ? 'block' : 'none';
+      document.getElementById('refLink').textContent = location.origin + '/?ref=' + refCode;
       renderHistory();
     }
 
     async function loadProfile() {
       proUntil = 0;
       freeUsed = 0;
+      bonusPosts = 0;
+      refCode = '';
       if (session) {
-        var r = await sb.from('profiles').select('pro_until, free_used').eq('id', session.user.id).maybeSingle();
+        var r = await sb.from('profiles').select('pro_until, free_used, bonus_posts, ref_code').eq('id', session.user.id).maybeSingle();
         if (r.data) {
           if (r.data.pro_until) { proUntil = new Date(r.data.pro_until).getTime(); }
           freeUsed = r.data.free_used || 0;
+          bonusPosts = r.data.bonus_posts || 0;
+          refCode = r.data.ref_code || '';
         }
       }
       renderAll();
@@ -393,7 +465,7 @@ What almost made you quit something that later worked out?</div>
       loadProfile();
     });
     sb.auth.onAuthStateChange(function (event, s) {
-      if (!s) { document.getElementById('result').style.display = 'none'; }
+      if (!s) { document.getElementById('result').style.display = 'none'; document.getElementById('empty').style.display = 'block'; }
       if (event === 'PASSWORD_RECOVERY') { openRecovery(); }
       session = s;
       loadProfile();
@@ -474,7 +546,7 @@ What almost made you quit something that later worked out?</div>
       setMsg('Please wait...', true);
       try {
         if (signUpMode) {
-          var up = await sb.auth.signUp({ email: email, password: pass });
+          var up = await sb.auth.signUp({ email: email, password: pass, options: { data: { ref: store('pv_ref') } } });
           if (up.error) { setMsg(up.error.message, false); }
           else if (up.data.session) { document.getElementById('modal').style.display = 'none'; }
           else { setMsg('Account created. Check your email and tap the link, then sign in.', true); }
@@ -490,20 +562,26 @@ What almost made you quit something that later worked out?</div>
     });
 
     // Writing posts
-    document.querySelectorAll('#tones .tone').forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        document.querySelectorAll('#tones .tone').forEach(function (c) { c.classList.remove('on'); });
-        chip.classList.add('on');
-        selectedTone = chip.getAttribute('data-tone');
+    function picker(id, key, set) {
+      var all = document.querySelectorAll('#' + id + ' .tone');
+      all.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          all.forEach(function (c) { c.classList.remove('on'); });
+          chip.classList.add('on');
+          set(chip.getAttribute('data-' + key));
+        });
       });
-    });
+    }
+    picker('tones', 'tone', function (v) { selectedTone = v; });
+    picker('langs', 'lang', function (v) { selectedLang = v; });
+    picker('styles', 'style', function (v) { selectedStyle = v; });
+    picker('lengths', 'length', function (v) { selectedLength = v; });
 
-    document.querySelectorAll('#langs .tone').forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        document.querySelectorAll('#langs .tone').forEach(function (c) { c.classList.remove('on'); });
-        chip.classList.add('on');
-        selectedLang = chip.getAttribute('data-lang');
-      });
+    // The style sample and idea are kept in this browser, so a refresh does not lose them.
+    ['topic', 'sample'].forEach(function (id) {
+      var el = document.getElementById(id);
+      el.value = store('pv_' + id);
+      el.addEventListener('input', function () { store('pv_' + id, el.value); });
     });
     document.querySelectorAll('.chip').forEach(function (chip) {
       chip.addEventListener('click', function () {
@@ -515,11 +593,22 @@ What almost made you quit something that later worked out?</div>
 
     var output = document.getElementById('output');
     function postText() { return output.innerText.trim(); }
-    function updateCount() { document.getElementById('count').textContent = postText().length + ' of 3000 characters'; }
+    function updateCount() {
+      var text = postText();
+      document.getElementById('count').textContent = text.length + ' of 3000 characters';
+      var first = text.split('\n').slice(0, 3).join('\n').slice(0, 210);
+      var fold = document.getElementById('fold');
+      fold.textContent = '';
+      var title = document.createElement('b');
+      title.textContent = 'Roughly what readers see before "more"';
+      fold.appendChild(title);
+      fold.appendChild(document.createTextNode(first + (text.length > first.length ? ' ...' : '')));
+    }
     output.addEventListener('input', updateCount);
 
     function showPost(text, hooks, rest) {
       document.getElementById('result').style.display = 'block';
+      document.getElementById('empty').style.display = 'none';
       output.textContent = text;
       body = rest || '';
       var list = document.getElementById('hookList');
@@ -596,13 +685,11 @@ What almost made you quit something that later worked out?</div>
 
       generateBtn.disabled = true;
       generateBtn.textContent = 'Writing...';
-      document.getElementById('wave').classList.add('live');
-
       try {
         var response = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-          body: JSON.stringify({ topic: topic, tone: selectedTone, sample: sample, language: selectedLang })
+          body: JSON.stringify({ topic: topic, tone: selectedTone, sample: sample, language: selectedLang, style: selectedStyle, length: selectedLength, emoji: document.getElementById('emoji').checked })
         });
         var data = await response.json();
 
@@ -610,13 +697,13 @@ What almost made you quit something that later worked out?</div>
           openModal(false);
           setMsg('Please sign in again.', false);
         } else if (response.status === 402) {
-          freeUsed = FREE_LIMIT;
+          freeUsed = FREE_LIMIT + bonusPosts;
           renderAll();
           document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' });
         } else if (!response.ok || !data.post) {
           alert(data.error || 'Could not write the post. Please try again in a minute.');
         } else {
-          if (!isPro() && typeof data.left === 'number') { freeUsed = FREE_LIMIT - data.left; }
+          if (!isPro() && typeof data.left === 'number') { freeUsed = FREE_LIMIT + bonusPosts - data.left; }
           renderAll();
           showPost(data.post, data.hooks, data.body);
           writeHistory([data.post].concat(readHistory()));
@@ -628,7 +715,6 @@ What almost made you quit something that later worked out?</div>
 
       generateBtn.disabled = false;
       generateBtn.textContent = 'Write my post';
-      document.getElementById('wave').classList.remove('live');
     });
 
     document.getElementById('copy').addEventListener('click', function () {
@@ -643,6 +729,17 @@ What almost made you quit something that later worked out?</div>
       navigator.clipboard.writeText(text).finally(function () {
         window.open('https://www.linkedin.com/feed/?shareActive=true', '_blank');
       });
+    });
+
+    function refUrl() { return location.origin + '/?ref=' + refCode; }
+    document.getElementById('refCopy').addEventListener('click', function () {
+      navigator.clipboard.writeText(refUrl());
+      this.textContent = 'Copied!';
+      var b = this;
+      setTimeout(function () { b.textContent = 'Copy link'; }, 1500);
+    });
+    document.getElementById('refShare').addEventListener('click', function () {
+      window.open('https://wa.me/?text=' + encodeURIComponent('I write my LinkedIn posts with PostVoice. Try it free: ' + refUrl()), '_blank');
     });
 
     document.querySelectorAll('.plan').forEach(function (el) {
