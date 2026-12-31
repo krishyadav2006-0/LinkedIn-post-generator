@@ -133,6 +133,18 @@
     #authMsg.ok { color:var(--ok); }
     #switchAuth { background:none; border:0; color:var(--blue); cursor:pointer; font:600 .92rem Figtree,sans-serif; margin-top:14px; width:100%; }
 
+    .chips { display:flex; gap:8px; overflow-x:auto; margin-top:10px; }
+    .chip { flex:none; border:1.5px solid var(--line); background:#fff; color:var(--muted); border-radius:99px; padding:6px 14px; font:500 .85rem Figtree,sans-serif; cursor:pointer; }
+    #formMsg { color:var(--err); font-size:.9rem; text-align:center; margin-top:10px; min-height:1.3em; }
+    #hooks { margin-bottom:16px; }
+    .hook { display:block; width:100%; text-align:left; margin-top:8px; padding:12px 14px; border-radius:14px; border:2px solid transparent; background:var(--mist); color:var(--ink); font:500 .95rem Figtree,sans-serif; cursor:pointer; }
+    .hook.on { border-color:var(--blue); background:#fff; }
+    #history { display:none; }
+    .past { border-top:1px solid var(--line); padding:14px 0; }
+    .past p { white-space:pre-wrap; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .past button, .link { background:none; border:0; color:var(--blue); font:600 .9rem Figtree,sans-serif; cursor:pointer; margin:8px 16px 0 0; }
+    #forgot { display:block; margin:10px 0 0 auto; }
+
     footer { text-align:center; margin-top:56px; padding:32px 0 36px; background:var(--ink); color:#aab0dd; font-size:.88rem; }
     footer .links { margin-bottom:10px; } footer a { color:#fff; text-decoration:none; margin:0 8px; }
   </style>
@@ -162,6 +174,18 @@
     <section class="composer" id="formCard">
       <label for="topic">What do you want to post about?</label>
       <textarea id="topic" placeholder="Example: I got my first internship offer after 40 rejections"></textarea>
+      <div class="chips">
+        <button type="button" class="chip" data-idea="I finished a project and learned that ...">A project I finished</button>
+        <button type="button" class="chip" data-idea="I made a mistake at work that taught me ...">A lesson I learned</button>
+        <button type="button" class="chip" data-idea="I completed a course on ...">A new certificate</button>
+      </div>
+
+      <label>Language</label>
+      <div class="tones" id="langs">
+        <button type="button" class="tone on" data-lang="english">English</button>
+        <button type="button" class="tone" data-lang="hinglish">Hinglish</button>
+        <button type="button" class="tone" data-lang="hindi">हिंदी</button>
+      </div>
 
       <label>Tone</label>
       <div class="tones" id="tones">
@@ -175,23 +199,32 @@
 
       <button class="main" id="generate">Write my post</button>
       <p class="small" id="leftLine">Sign in to get 1 free post</p>
+      <p id="formMsg" role="status"></p>
 
       <div id="result">
-        <label>Your post, as it will look on LinkedIn</label>
+        <div id="hooks"><label>Pick your opening line</label><div id="hookList"></div></div>
+        <label>Your post. Tap the text to edit it.</label>
         <div class="feed">
           <div class="who">
             <div class="avatar">Y</div>
             <div><div class="n">You</div><div class="s">Just now</div></div>
           </div>
-          <div id="output"></div>
+          <div id="output" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Your post"></div>
           <div class="bar2"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </div>
+        <p class="small" id="count"></p>
         <div class="actions">
           <button class="ghost" id="copy">Copy post</button>
           <button class="ghost" id="share">Post on LinkedIn</button>
         </div>
         <p class="small">The LinkedIn button copies your post and opens LinkedIn. Tap Start a post and paste.</p>
       </div>
+    </section>
+
+    <section class="plain" id="history">
+      <h2 class="section">Your past posts</h2>
+      <p class="small" style="text-align:left">Saved only in this browser.</p>
+      <div id="historyList"></div>
     </section>
 
     <section id="upgrade">
@@ -291,6 +324,7 @@ What almost made you quit something that later worked out?</div>
       <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
       <label for="authPass">Password</label>
       <input id="authPass" type="password" placeholder="At least 8 characters" autocomplete="current-password">
+      <button type="button" class="link" id="forgot">Forgot password?</button>
       <button class="main" id="authGo">Sign in</button>
       <div id="authMsg"></div>
       <button id="switchAuth">New here? Create an account</button>
@@ -310,6 +344,9 @@ What almost made you quit something that later worked out?</div>
     var proUntil = 0;
     var freeUsed = 0;
     var signUpMode = false;
+    var selectedLang = 'english';
+    var recovering = false;
+    var body = '';
 
     function isPro() { return Boolean(session) && proUntil > Date.now(); }
     function freeLeft() { return Math.max(0, FREE_LIMIT - freeUsed); }
@@ -335,6 +372,7 @@ What almost made you quit something that later worked out?</div>
       }
       document.getElementById('who').textContent = session ? session.user.email : '';
       document.getElementById('signinBtn').textContent = session ? 'Sign out' : 'Sign in';
+      renderHistory();
     }
 
     async function loadProfile() {
@@ -355,6 +393,8 @@ What almost made you quit something that later worked out?</div>
       loadProfile();
     });
     sb.auth.onAuthStateChange(function (event, s) {
+      if (!s) { document.getElementById('result').style.display = 'none'; }
+      if (event === 'PASSWORD_RECOVERY') { openRecovery(); }
       session = s;
       loadProfile();
     });
@@ -368,11 +408,35 @@ What almost made you quit something that later worked out?</div>
       document.getElementById('modal').style.display = 'flex';
     }
     function applyAuthMode() {
+      recovering = false;
+      document.getElementById('authEmail').parentNode && showEmail(true);
+      document.getElementById('forgot').style.display = signUpMode ? 'none' : 'block';
+      document.getElementById('switchAuth').style.display = 'block';
       document.getElementById('authTitle').textContent = signUpMode ? 'Create your account' : 'Sign in';
       document.getElementById('authGo').textContent = signUpMode ? 'Create account' : 'Sign in';
       document.getElementById('switchAuth').textContent = signUpMode ? 'Already have an account? Sign in' : 'New here? Create an account';
       document.getElementById('authPass').setAttribute('autocomplete', signUpMode ? 'new-password' : 'current-password');
     }
+    function showEmail(on) {
+      document.getElementById('authEmail').style.display = on ? 'block' : 'none';
+      document.querySelector('label[for="authEmail"]').style.display = on ? 'block' : 'none';
+    }
+    // Opened from the password reset email.
+    function openRecovery() {
+      openModal(false);
+      recovering = true;
+      showEmail(false);
+      document.getElementById('authTitle').textContent = 'Set a new password';
+      document.getElementById('authGo').textContent = 'Save password';
+      document.getElementById('forgot').style.display = 'none';
+      document.getElementById('switchAuth').style.display = 'none';
+    }
+    document.getElementById('forgot').addEventListener('click', async function () {
+      var email = document.getElementById('authEmail').value.trim();
+      if (!email) { setMsg('Type your email above, then tap Forgot password.', false); return; }
+      var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+      setMsg(r.error ? r.error.message : 'If this email has an account, a reset link is on its way.', !r.error);
+    });
     function setMsg(text, ok) {
       var el = document.getElementById('authMsg');
       el.textContent = text;
@@ -394,6 +458,14 @@ What almost made you quit something that later worked out?</div>
     document.getElementById('authGo').addEventListener('click', async function () {
       var email = document.getElementById('authEmail').value.trim();
       var pass = document.getElementById('authPass').value;
+      if (recovering) {
+        if (pass.length < 8) { setMsg('Password needs at least 8 characters.', false); return; }
+        var changed = await sb.auth.updateUser({ password: pass });
+        if (changed.error) { setMsg(changed.error.message, false); return; }
+        document.getElementById('modal').style.display = 'none';
+        document.getElementById('formMsg').textContent = 'Password changed.';
+        return;
+      }
       if (!email || !pass) { setMsg('Please enter your email and password.', false); return; }
       if (signUpMode && pass.length < 8) { setMsg('Password needs at least 8 characters.', false); return; }
 
@@ -418,13 +490,90 @@ What almost made you quit something that later worked out?</div>
     });
 
     // Writing posts
-    document.querySelectorAll('.tone').forEach(function (chip) {
+    document.querySelectorAll('#tones .tone').forEach(function (chip) {
       chip.addEventListener('click', function () {
-        document.querySelectorAll('.tone').forEach(function (c) { c.classList.remove('on'); });
+        document.querySelectorAll('#tones .tone').forEach(function (c) { c.classList.remove('on'); });
         chip.classList.add('on');
         selectedTone = chip.getAttribute('data-tone');
       });
     });
+
+    document.querySelectorAll('#langs .tone').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        document.querySelectorAll('#langs .tone').forEach(function (c) { c.classList.remove('on'); });
+        chip.classList.add('on');
+        selectedLang = chip.getAttribute('data-lang');
+      });
+    });
+    document.querySelectorAll('.chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var t = document.getElementById('topic');
+        t.value = chip.getAttribute('data-idea');
+        t.focus();
+      });
+    });
+
+    var output = document.getElementById('output');
+    function postText() { return output.innerText.trim(); }
+    function updateCount() { document.getElementById('count').textContent = postText().length + ' of 3000 characters'; }
+    output.addEventListener('input', updateCount);
+
+    function showPost(text, hooks, rest) {
+      document.getElementById('result').style.display = 'block';
+      output.textContent = text;
+      body = rest || '';
+      var list = document.getElementById('hookList');
+      list.textContent = '';
+      document.getElementById('hooks').style.display = hooks && hooks.length > 1 ? 'block' : 'none';
+      (hooks || []).forEach(function (h, n) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hook' + (n === 0 ? ' on' : '');
+        b.textContent = h;
+        b.addEventListener('click', function () {
+          // Replace only the first line, so edits to the rest are kept.
+          var cut = postText().indexOf('\n');
+          output.textContent = h + (cut < 0 ? '\n\n' + body : postText().slice(cut));
+          list.querySelectorAll('.hook').forEach(function (x) { x.classList.remove('on'); });
+          b.classList.add('on');
+          updateCount();
+        });
+        list.appendChild(b);
+      });
+      updateCount();
+    }
+
+    // History stays in this browser, separately for each account.
+    function readHistory() {
+      try { return JSON.parse(localStorage.getItem('pv_history_' + session.user.id)) || []; } catch (e) { return []; }
+    }
+    function writeHistory(items) {
+      try { localStorage.setItem('pv_history_' + session.user.id, JSON.stringify(items.slice(0, 20))); } catch (e) { /* storage is off */ }
+      renderHistory();
+    }
+    function renderHistory() {
+      var box = document.getElementById('history');
+      var list = document.getElementById('historyList');
+      var items = session ? readHistory() : [];
+      box.style.display = items.length ? 'block' : 'none';
+      list.textContent = '';
+      items.forEach(function (text, n) {
+        var row = document.createElement('div');
+        row.className = 'past';
+        var p = document.createElement('p');
+        p.textContent = text;
+        row.appendChild(p);
+        [['Open', function () { showPost(text); document.getElementById('result').scrollIntoView({ behavior: 'smooth' }); }],
+         ['Delete', function () { var all = readHistory(); all.splice(n, 1); writeHistory(all); }]].forEach(function (a) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = a[0];
+          b.addEventListener('click', a[1]);
+          row.appendChild(b);
+        });
+        list.appendChild(row);
+      });
+    }
 
     var generateBtn = document.getElementById('generate');
 
@@ -442,7 +591,8 @@ What almost made you quit something that later worked out?</div>
         document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' });
         return;
       }
-      if (!topic) { alert('Please type a topic first.'); return; }
+      document.getElementById('formMsg').textContent = '';
+      if (!topic) { document.getElementById('formMsg').textContent = 'Type what you want to post about.'; return; }
 
       generateBtn.disabled = true;
       generateBtn.textContent = 'Writing...';
@@ -452,7 +602,7 @@ What almost made you quit something that later worked out?</div>
         var response = await fetch('/api/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-          body: JSON.stringify({ topic: topic, tone: selectedTone, sample: sample })
+          body: JSON.stringify({ topic: topic, tone: selectedTone, sample: sample, language: selectedLang })
         });
         var data = await response.json();
 
@@ -468,8 +618,8 @@ What almost made you quit something that later worked out?</div>
         } else {
           if (!isPro() && typeof data.left === 'number') { freeUsed = FREE_LIMIT - data.left; }
           renderAll();
-          document.getElementById('output').textContent = data.post;
-          document.getElementById('result').style.display = 'block';
+          showPost(data.post, data.hooks, data.body);
+          writeHistory([data.post].concat(readHistory()));
           document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       } catch (err) {
@@ -482,14 +632,14 @@ What almost made you quit something that later worked out?</div>
     });
 
     document.getElementById('copy').addEventListener('click', function () {
-      navigator.clipboard.writeText(document.getElementById('output').textContent);
+      navigator.clipboard.writeText(postText());
       this.textContent = 'Copied!';
       var b = this;
       setTimeout(function () { b.textContent = 'Copy post'; }, 1500);
     });
 
     document.getElementById('share').addEventListener('click', function () {
-      var text = document.getElementById('output').textContent;
+      var text = postText();
       navigator.clipboard.writeText(text).finally(function () {
         window.open('https://www.linkedin.com/feed/?shareActive=true', '_blank');
       });
