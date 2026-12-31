@@ -157,12 +157,42 @@
 
     footer { text-align:center; margin-top:56px; padding:28px 18px 34px; border-top:1px solid var(--line); background:#fff; color:var(--muted); font-size:.88rem; }
     footer .links { margin-bottom:10px; } footer a { color:var(--ink); text-decoration:none; margin:0 8px; }
+    /* polish */
+    body { background:#f7f8fa; }
+    h1,h2,h3,.logo,.price { font-family:Figtree,system-ui,sans-serif; letter-spacing:-.02em; }
+    button,input,textarea { font-family:Figtree,system-ui,sans-serif; }
+    header.top { position:sticky; top:0; z-index:5; }
+    .nav { display:none; gap:26px; }
+    .nav a { color:var(--muted); text-decoration:none; font-weight:600; font-size:.92rem; }
+    .nav a:hover { color:var(--ink); }
+    @media (min-width:760px) { .nav { display:flex; } }
+    .hero { padding:44px 0 30px; }
+    .hero h1 { font-size:clamp(2rem,5.5vw,3rem); font-weight:700; }
+    .card { border-radius:14px; box-shadow:0 1px 2px rgba(18,21,47,.06),0 8px 24px -18px rgba(18,21,47,.25); }
+    @media (min-width:900px) { .card { padding:26px; } .side { top:82px; } }
+    #more { margin-top:18px; border:1px solid var(--line); border-radius:12px; padding:13px 14px; }
+    #more summary { font-size:.92rem; font-weight:700; }
+    #more summary span { font-weight:500; color:var(--muted); }
+    #more[open] summary { margin-bottom:6px; }
+    button.main,button.ghost,.signin { border-radius:10px; }
+    .how { display:grid; gap:14px; }
+    @media (min-width:700px) { .how { grid-template-columns:repeat(3,1fr); } }
+    .steps { display:contents; }
+    .how li { display:block; background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; list-style:none; counter-increment:s; }
+    .how { counter-reset:s; }
+    .how li::before { content:counter(s); display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#eef0fd; color:var(--blue); font:700 .95rem Figtree,sans-serif; margin-bottom:12px; }
+    .box.before { align-self:stretch; }
+    .box.after { background:#fff; color:var(--ink); border:2px solid var(--blue); }
+    .after .tag { color:var(--blue); }
+    section.plain > details { background:#fff; border:1px solid var(--line); border-radius:12px; padding:15px 18px; margin-bottom:10px; }
+    section.plain { scroll-margin-top:80px; }
   </style>
 </head>
 <body>
   <header class="top">
     <div class="container bar">
       <div class="logo"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>PostVoice</div>
+      <nav class="nav" aria-label="Sections"><a href="#formCard">Write</a><a href="#how">How it works</a><a href="#faq">Questions</a></nav>
       <div class="navright">
         <span id="who"></span>
         <button class="signin" id="signinBtn">Sign in</button>
@@ -181,7 +211,7 @@
   <main class="container">
 
     <div class="studio">
-    <section class="card" id="formCard">
+    <section class="card" id="formCard" style="scroll-margin-top:80px">
       <label for="topic">What do you want to post about?</label>
       <textarea id="topic" placeholder="Example: I got my first internship offer after 40 rejections"></textarea>
       <div class="chips">
@@ -204,6 +234,8 @@
         <button type="button" class="tone" data-tone="inspiring">Inspiring</button>
       </div>
 
+      <details id="more">
+        <summary>More options <span>style, length, emojis, your old post</span></summary>
       <span class="lbl">Post style</span>
       <div class="tones" id="styles">
         <button type="button" class="tone on" data-style="story">Story</button>
@@ -222,6 +254,7 @@
 
       <label for="sample">Paste one of your old posts (optional)</label>
       <textarea id="sample" placeholder="This helps the tool copy your writing style"></textarea>
+      </details>
 
       <button class="main" id="generate">Write my post</button>
       <p class="small" id="leftLine">Sign in to get 1 free post</p>
@@ -312,10 +345,11 @@
     </section>
 
     <section class="plain compare">
-      <h2 class="section">Same idea, two posts</h2>
+      <h2 class="section">See the difference</h2>
+      <p style="color:var(--muted);margin:-10px 0 18px">An example: the same news written two ways.</p>
       <div class="row">
-        <div class="box before"><span class="tag">Generic</span>I am excited to announce that I have started a new internship. Grateful for this opportunity. #blessed #internship</div>
-        <div class="box after"><span class="tag">With PostVoice</span>40 rejections.
+        <div class="box before"><span class="tag">A typical AI post</span>I am excited to announce that I have started a new internship. Grateful for this opportunity. #blessed #internship</div>
+        <div class="box after"><span class="tag">The PostVoice way</span>40 rejections.
 Then one email that said yes.
 
 I almost stopped at number 31.
@@ -325,9 +359,9 @@ What almost made you quit something that later worked out?</div>
       </div>
     </section>
 
-    <section class="plain">
+    <section class="plain" id="how">
       <h2 class="section">How it works</h2>
-      <ol class="steps">
+      <ol class="how">
         <li><div><h3>Share the idea</h3><p>Type a rough thought. A sentence is enough.</p></div></li>
         <li><div><h3>Pick a tone</h3><p>Friendly, professional or inspiring. Add an old post to match your style.</p></div></li>
         <li><div><h3>Copy and post</h3><p>Review the post, copy it, and paste it into LinkedIn.</p></div></li>
@@ -335,7 +369,7 @@ What almost made you quit something that later worked out?</div>
     </section>
 
     <section class="plain">
-      <h2 class="section">Questions</h2>
+      <h2 class="section" id="faq" style="scroll-margin-top:80px">Questions</h2>
       <details>
         <summary>Is it really free?</summary>
         <p>You get 1 free post after creating an account, and 1 more for each friend you invite who writes a post (up to 5). After that, unlimited posts cost &#8377;199 a month or &#8377;1,499 a year.</p>
@@ -581,6 +615,7 @@ What almost made you quit something that later worked out?</div>
     ['topic', 'sample'].forEach(function (id) {
       var el = document.getElementById(id);
       el.value = store('pv_' + id);
+      if (id === 'sample' && el.value) { document.getElementById('more').open = true; }
       el.addEventListener('input', function () { store('pv_' + id, el.value); });
     });
     document.querySelectorAll('.chip').forEach(function (chip) {
