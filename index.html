@@ -186,6 +186,11 @@
     .after .tag { color:var(--blue); }
     section.plain > details { background:#fff; border:1px solid var(--line); border-radius:12px; padding:15px 18px; margin-bottom:10px; }
     section.plain { scroll-margin-top:80px; }
+    .rewrite { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .rewrite button { flex:1 1 140px; padding:10px; border-radius:10px; border:1px solid #c9cef6; background:#f3f4fe; color:var(--blue); font:600 .9rem Figtree,system-ui,sans-serif; cursor:pointer; }
+    .rewrite button:hover { border-color:var(--blue); }
+    .rewrite button:disabled { opacity:.6; cursor:wait; }
+    #rewriteNote { margin-top:6px; }
   </style>
 </head>
 <body>
@@ -280,11 +285,17 @@
           <div class="bar2"><span>Like</span><span>Comment</span><span>Repost</span><span>Send</span></div>
         </div>
         <p class="small" id="count"></p>
+        <div class="rewrite">
+          <button type="button" data-rewrite="shorter">Make it shorter</button>
+          <button type="button" data-rewrite="stronger">Make it stronger</button>
+        </div>
+        <p class="small" id="rewriteNote"></p>
         <div id="fold"></div>
         <div class="actions">
           <button class="ghost" id="copy">Copy post</button>
           <button class="ghost" id="share">Post on LinkedIn</button>
         </div>
+        <button type="button" class="ghost" id="saveDraft">Save draft</button>
         <p class="small">The LinkedIn button copies your post and opens LinkedIn. Tap Start a post and paste.</p>
       </div>
     </section>
@@ -305,7 +316,7 @@
 
     <section class="plain" id="history">
       <h2 class="section">Your past posts</h2>
-      <p class="small" style="text-align:left">Saved only in this browser.</p>
+      <p class="small" style="text-align:left" id="historyNote">Saved only in this browser.</p>
       <div id="historyList"></div>
     </section>
 
@@ -330,7 +341,8 @@
       <ul>
         <li>Unlimited LinkedIn posts</li>
         <li>Copies your writing style from your old posts</li>
-        <li>Your plan is saved to your account, on any device</li>
+        <li>Your posts and drafts saved to your account, on any device</li>
+        <li>Unlimited "shorter" and "stronger" rewrites</li>
       </ul>
 
       <button class="main" id="payBtn">Pay and go unlimited</button>
@@ -435,6 +447,9 @@ What almost made you quit something that later worked out?</div>
     var refCode = '';
     var selectedStyle = 'story';
     var selectedLength = 'medium';
+    var FREE_REWRITES = 3;
+    var rewritesUsed = 0;
+    var cloud = [];
 
     function store(k, v) { try { if (v === undefined) { return localStorage.getItem(k) || ''; } localStorage.setItem(k, v); } catch (e) { /* storage is off */ } return ''; }
 
@@ -474,24 +489,46 @@ What almost made you quit something that later worked out?</div>
       var refer = document.getElementById('refer');
       refer.style.display = session && refCode ? 'block' : 'none';
       document.getElementById('refLink').textContent = location.origin + '/?ref=' + refCode;
+      var email = session ? session.user.email : '';
+      document.querySelector('.avatar').textContent = email ? email.charAt(0).toUpperCase() : 'Y';
+      var left = Math.max(0, FREE_REWRITES - rewritesUsed);
+      document.getElementById('rewriteNote').textContent = isPro() ? '' : left + ' free ' + (left === 1 ? 'rewrite' : 'rewrites') + ' left';
       renderHistory();
     }
 
+    async function loadCloud() {
+      var r = await sb.from('saved_posts').select('id, body').order('created_at', { ascending: false }).limit(50);
+      cloud = r.data || [];
+      renderHistory();
+    }
+    // Pro accounts keep posts on the server, so they show on every device.
+    async function saveCloud(text) {
+      if (!isPro() || !text || cloud.some(function (c) { return c.body === text; })) { return true; }
+      var r = await sb.from('saved_posts').insert({ user_id: session.user.id, body: text.slice(0, 5000) });
+      if (r.error) { return false; }
+      await loadCloud();
+      return true;
+    }
+
     async function loadProfile() {
+      rewritesUsed = 0;
+      cloud = [];
       proUntil = 0;
       freeUsed = 0;
       bonusPosts = 0;
       refCode = '';
       if (session) {
-        var r = await sb.from('profiles').select('pro_until, free_used, bonus_posts, ref_code').eq('id', session.user.id).maybeSingle();
+        var r = await sb.from('profiles').select('pro_until, free_used, bonus_posts, ref_code, rewrites_used').eq('id', session.user.id).maybeSingle();
         if (r.data) {
           if (r.data.pro_until) { proUntil = new Date(r.data.pro_until).getTime(); }
           freeUsed = r.data.free_used || 0;
           bonusPosts = r.data.bonus_posts || 0;
           refCode = r.data.ref_code || '';
+          rewritesUsed = r.data.rewrites_used || 0;
         }
       }
       renderAll();
+      if (isPro()) { await loadCloud(); }
     }
 
     sb.auth.getSession().then(function (r) {
@@ -678,17 +715,32 @@ What almost made you quit something that later worked out?</div>
     function renderHistory() {
       var box = document.getElementById('history');
       var list = document.getElementById('historyList');
-      var items = session ? readHistory() : [];
+      var items = [];
+      if (session) {
+        var mine = isPro() ? cloud : [];
+        items = mine.map(function (c) { return { id: c.id, text: c.body }; });
+        readHistory().forEach(function (t) {
+          if (!items.some(function (i) { return i.text === t; })) { items.push({ text: t }); }
+        });
+      }
       box.style.display = items.length ? 'block' : 'none';
+      document.getElementById('historyNote').textContent = isPro() ? 'Saved to your account.' : 'Saved only in this browser.';
       list.textContent = '';
-      items.forEach(function (text, n) {
+      items.forEach(function (item) {
         var row = document.createElement('div');
         row.className = 'past';
         var p = document.createElement('p');
-        p.textContent = text;
+        p.textContent = item.text;
         row.appendChild(p);
-        [['Open', function () { showPost(text); document.getElementById('result').scrollIntoView({ behavior: 'smooth' }); }],
-         ['Delete', function () { var all = readHistory(); all.splice(n, 1); writeHistory(all); }]].forEach(function (a) {
+        [['Open', function () { showPost(item.text); document.getElementById('result').scrollIntoView({ behavior: 'smooth' }); }],
+         ['Delete', async function () {
+           if (item.id) {
+             var r = await sb.from('saved_posts').delete().eq('id', item.id);
+             if (r.error) { alert('Could not delete. Please try again.'); return; }
+             cloud = cloud.filter(function (c) { return c.id !== item.id; });
+           }
+           writeHistory(readHistory().filter(function (t) { return t !== item.text; }));
+         }]].forEach(function (a) {
           var b = document.createElement('button');
           b.type = 'button';
           b.textContent = a[0];
@@ -698,6 +750,56 @@ What almost made you quit something that later worked out?</div>
         list.appendChild(row);
       });
     }
+
+    document.getElementById('saveDraft').addEventListener('click', async function () {
+      var btn = this;
+      var text = postText();
+      if (!session || !text) { return; }
+      writeHistory([text].concat(readHistory().filter(function (t) { return t !== text; })));
+      var ok = await saveCloud(text);
+      btn.textContent = ok ? 'Saved' : 'Could not save';
+      setTimeout(function () { btn.textContent = 'Save draft'; }, 1500);
+    });
+
+    var rewriteButtons = document.querySelectorAll('[data-rewrite]');
+    rewriteButtons.forEach(function (button) {
+      button.addEventListener('click', async function () {
+        if (!session) { openModal(false); return; }
+        if (!isPro() && rewritesUsed >= FREE_REWRITES) {
+          document.getElementById('upgrade').style.display = 'block';
+          document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' });
+          return;
+        }
+        var label = button.textContent;
+        rewriteButtons.forEach(function (x) { x.disabled = true; });
+        button.textContent = 'Rewriting...';
+        try {
+          var response = await fetch('/api/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+            body: JSON.stringify({ rewrite: button.getAttribute('data-rewrite'), post: postText() })
+          });
+          var data = await response.json();
+          if (response.ok && data.post) {
+            if (!isPro() && typeof data.left === 'number') { rewritesUsed = FREE_REWRITES - data.left; }
+            renderAll();
+            showPost(data.post, data.hooks, data.body);
+            writeHistory([data.post].concat(readHistory()));
+            await saveCloud(data.post);
+          } else if (response.status === 402) {
+            rewritesUsed = FREE_REWRITES;
+            renderAll();
+            document.getElementById('upgrade').scrollIntoView({ behavior: 'smooth' });
+          } else {
+            alert(data.error || 'Could not rewrite. Please try again in a minute.');
+          }
+        } catch (e) {
+          alert('Network problem. Please try again.');
+        }
+        rewriteButtons.forEach(function (x) { x.disabled = false; });
+        button.textContent = label;
+      });
+    });
 
     var generateBtn = document.getElementById('generate');
 
@@ -742,6 +844,7 @@ What almost made you quit something that later worked out?</div>
           renderAll();
           showPost(data.post, data.hooks, data.body);
           writeHistory([data.post].concat(readHistory()));
+          saveCloud(data.post);
           document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       } catch (err) {
